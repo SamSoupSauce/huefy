@@ -1,5 +1,4 @@
-import type { Theme, ThemeAppearance, TokenKey } from "@/shared/model/models";
-import { tokenKeys } from "@/shared/model/models";
+import { tokenKeys, type Theme, type ThemeAppearance, type TokenKey } from "../model/models.js";
 import {
   enforceContrast,
   getContrastRatio,
@@ -10,7 +9,7 @@ import {
   adjustOklch,
   clampHue,
   type RandomSource,
-} from "@/shared/domain/colorMath";
+} from "./colorMath.js";
 
 // Random theme generation is kept pure and host-agnostic so browser preview and
 // VS Code apply flows can share the same palette logic without extra coupling.

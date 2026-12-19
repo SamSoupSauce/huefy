@@ -1,4 +1,4 @@
-import { SURFACE_DEFAULTS } from "@/shared/model/surfaceDefaults";
+import { SURFACE_DEFAULTS } from "./surfaceDefaults.js";
 
 export type TokenKey =
   | "keyword"

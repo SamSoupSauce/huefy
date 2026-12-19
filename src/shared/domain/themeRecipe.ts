@@ -1,7 +1,6 @@
-import { themeToComposerPalette } from "@/shared/domain/composerPalette";
-import type { Theme, ThemeAppearance, TokenKey } from "@/shared/model/models";
-import { tokenKeys } from "@/shared/model/models";
-import { createSeededRng, generateAnchoredThemes } from "@/shared/domain/colorRandom";
+import { themeToComposerPalette } from "./composerPalette.js";
+import { tokenKeys, type Theme, type ThemeAppearance, type TokenKey } from "../model/models.js";
+import { createSeededRng, generateAnchoredThemes } from "./colorRandom.js";
 
 /**
  * Canonical, versioned, serializable theme recipe — the single source of truth

@@ -1,10 +1,15 @@
-import { clampHue, getContrastRatio, hexToOklch, oklchToGamutHex } from "@/shared/domain/colorMath";
-import type { RecipeRole, ThemeRecipe } from "@/shared/domain/themeRecipe";
+import {
+  clampHue,
+  getContrastRatio,
+  hexToOklch,
+  oklchToGamutHex,
+} from "../shared/domain/colorMath.js";
+import type { RecipeRole, ThemeRecipe } from "../shared/domain/themeRecipe.js";
 import {
   SURFACE_DEFAULTS,
   type SurfaceAppearance,
   type SurfaceUiPalette,
-} from "@/shared/model/surfaceDefaults";
+} from "../shared/model/surfaceDefaults.js";
 
 export const OFFICIAL_CATALOG_HANDLE = "huefy";
 

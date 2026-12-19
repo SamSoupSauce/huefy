@@ -1,10 +1,10 @@
-import { findCatalogThemeById, FEED_CATALOG_ITEMS } from "../../src/product/feedCatalog";
-import type { ComposerPalette } from "../../src/shared/domain/composerPalette";
+import { findCatalogThemeById, FEED_CATALOG_ITEMS } from "../../src/product/feedCatalog.js";
+import type { ComposerPalette } from "../../src/shared/domain/composerPalette.js";
 import {
   clampRecipe,
   recipeToPalette,
   type ThemeRecipe,
-} from "../../src/shared/domain/themeRecipe";
+} from "../../src/shared/domain/themeRecipe.js";
 
 export type PublicApiHeaders = Record<string, string | string[] | undefined>;
 
