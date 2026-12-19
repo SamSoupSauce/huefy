@@ -1,0 +1,15 @@
+src/**
+test/**
+out/test/**
+node_modules/**
+!node_modules/jsonc-parser/package.json
+!node_modules/jsonc-parser/LICENSE.md
+!node_modules/jsonc-parser/lib/umd/**/*.js
+*.vsix
+package-lock.json
+tsconfig.json
+.vscode-test/**
+.DS_Store
+dist/vscode/**
+dist/LICENSES/**
+dist/THIRD_PARTY_LICENSES.md

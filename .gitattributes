@@ -1,0 +1,21 @@
+* text=auto eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.json text eol=lf
+*.sh text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.sql text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.png binary
+*.webp binary
+*.jpeg binary
+*.jpg binary
+*.woff2 binary
+*.ttf binary
+*.vsix binary

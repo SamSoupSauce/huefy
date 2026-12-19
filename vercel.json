@@ -1,0 +1,47 @@
+{
+  "buildCommand": "npm run build && npm run seo:build -- --site-url https://huefy.tech && npm run og:static:build -- --limit 60 --site-url https://huefy.tech",
+  "functions": {
+    "api/theme-page.ts": {
+      "includeFiles": "dist/index.html"
+    }
+  },
+  "redirects": [
+    { "source": "/feed", "destination": "/themes", "permanent": true },
+    {
+      "source": "/:locale(en|zh-cn|es|pt-br|ja|ko)/feed",
+      "destination": "/:locale/themes",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    { "source": "/sitemap-themes.xml", "destination": "/api/sitemap-themes" },
+    { "source": "/themes", "destination": "/?v=themes" },
+    { "source": "/studio", "destination": "/?v=studio" },
+    {
+      "source": "/:locale(en|zh-cn|es|pt-br|ja|ko)/themes",
+      "destination": "/:locale/index.html"
+    },
+    {
+      "source": "/:locale(en|zh-cn|es|pt-br|ja|ko)/theme/:id",
+      "destination": "/api/theme-page?id=:id"
+    },
+    {
+      "source": "/:locale(en|zh-cn|es|pt-br|ja|ko)/profile/:handle",
+      "destination": "/:locale/index.html"
+    },
+    { "source": "/theme/:id", "destination": "/api/theme-page?id=:id" },
+    { "source": "/profile/:handle", "destination": "/?v=profile&handle=:handle" },
+    { "source": "/og/theme/:id", "destination": "/og/theme/fallback.html" },
+    { "source": "/og/theme/:id/", "destination": "/og/theme/fallback.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    }
+  ]
+}

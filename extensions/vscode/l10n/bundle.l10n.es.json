@@ -1,0 +1,22 @@
+{
+  "Huefy Live Apply": "Huefy: aplicación en tiempo real",
+  "Huefy: nothing to revert.": "Huefy: no hay cambios que revertir.",
+  "Huefy: reverted.": "Huefy: se ha restaurado el tema anterior.",
+  "Huefy: iTerm2 auto-apply skipped ({0})": "Huefy: se ha omitido la aplicación automática en iTerm2 ({0}).",
+  "Huefy: unsupported or malformed deeplink.": "Huefy: el enlace no es válido o no es compatible.",
+  "Huefy apply failed: {0}": "No se ha podido aplicar el tema de Huefy: {0}",
+  "Recover changes": "Recuperar cambios",
+  "Discard pending": "Descartar cambios pendientes",
+  "Open pending copy": "Abrir copia pendiente",
+  "Huefy has unsaved draft changes.": "Hay cambios sin guardar en el borrador de Huefy.",
+  "This cached edit is older than the saved draft. Recovering it may replace newer changes to the same fields.": "Estos cambios son anteriores al borrador guardado. Si los recuperas, podrían reemplazar cambios más recientes en los mismos campos.",
+  "All 10 variant slots are full. Open the pending copy to save it separately.": "Ya hay 10 variantes guardadas. Abre la copia pendiente para guardarla por separado.",
+  "Another window changed the same fields. Recovering uses your pending values here:": "Otra ventana ha modificado los mismos campos. Si recuperas los cambios, estos campos usarán tus valores pendientes:",
+  "Huefy could not finalize draft recovery. Reopen the panel to retry.": "Huefy no pudo terminar de recuperar el borrador. Vuelve a abrir el panel para intentarlo de nuevo.",
+  "Huefy typography applied.": "Huefy: se ha aplicado la configuración tipográfica.",
+  "Huefy typography apply failed: {0}": "Huefy: no se pudo aplicar la configuración tipográfica. {0}",
+  "Huefy live apply skipped ({0})": "Se ha omitido la aplicación en vivo de Huefy ({0}).",
+  "Huefy revert failed: {0}": "No se ha podido restablecer el tema anterior: {0}",
+  "Huefy could not back up the latest edits. Keep the panel open and retry saving.": "No se ha podido hacer una copia de los últimos cambios. Deja el panel abierto y vuelve a guardar.",
+  "Huefy retained an unreadable recovery file and opened the saved draft.": "Se ha conservado el archivo de recuperación ilegible y se ha abierto el borrador guardado."
+}

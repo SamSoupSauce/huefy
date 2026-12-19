@@ -1,0 +1,100 @@
+.button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cb-space-1-5);
+  min-width: 0;
+  border: 0;
+  border-radius: var(--button-radius, var(--cb-radius-sm));
+  background: var(--button-bg);
+  color: var(--button-fg);
+  font-weight: var(--button-weight, 500);
+  line-height: 1;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--button-shadow);
+  transition:
+    background 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--button-bg-hover);
+  color: var(--button-fg-hover, var(--button-fg));
+}
+
+.button:disabled,
+.disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+.primary {
+  --button-bg: var(--cb-cta-bg);
+  --button-bg-hover: var(--cb-cta-hover);
+  --button-fg: var(--cb-cta-fg);
+  --button-fg-hover: var(--cb-cta-fg);
+  --button-weight: 600;
+  --button-shadow: var(--cb-cta-shadow);
+}
+
+.secondary {
+  --button-bg: var(--cb-control-bg);
+  --button-bg-hover: var(--cb-control-hover);
+  --button-fg: var(--cb-text);
+  --button-fg-hover: var(--cb-text-strong);
+  --button-weight: 500;
+  --button-shadow: var(--cb-btn-shadow);
+}
+
+.ghost {
+  --button-bg: transparent;
+  --button-bg-hover: var(--cb-control-subtle);
+  --button-fg: var(--cb-text-secondary);
+  --button-fg-hover: var(--cb-text-strong);
+  --button-weight: 500;
+  --button-shadow: none;
+}
+
+.accent {
+  --button-bg: var(--cb-control-bg);
+  --button-bg-hover: var(--cb-control-hover);
+  --button-fg: var(--cb-text-strong);
+  --button-fg-hover: var(--cb-text-strong);
+  --button-weight: 600;
+  --button-shadow: var(--cb-btn-shadow);
+}
+
+.danger {
+  --button-bg: var(--cb-danger-surface);
+  --button-bg-hover: var(--cb-danger-surface-strong);
+  --button-fg: var(--cb-danger-text);
+  --button-fg-hover: var(--cb-danger-text);
+  --button-weight: 500;
+  --button-shadow: none;
+}
+
+.sm {
+  min-height: 30px;
+  padding: var(--cb-pad-btn-sm);
+  --button-radius: var(--cb-radius-sm);
+  font-size: var(--cb-text-12);
+}
+
+.md {
+  min-height: 34px;
+  padding: var(--cb-pad-btn-md);
+  --button-radius: var(--cb-radius-btn);
+  font-size: var(--cb-text-13);
+}
+
+.lg {
+  min-height: 40px;
+  padding: var(--cb-pad-btn-md);
+  --button-radius: var(--cb-radius-btn);
+  font-size: var(--cb-text-14);
+}

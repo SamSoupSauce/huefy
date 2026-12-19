@@ -1,0 +1,514 @@
+import { expect, test, type Page } from "@playwright/test";
+import { createMockVsCodeExtensionInitScript } from "../../scripts/qa/qa-helpers.mjs";
+
+test.use({
+  locale: "en-US",
+  isMobile: false,
+  hasTouch: false,
+  colorScheme: "dark",
+  viewport: { width: 540, height: 768 },
+});
+
+test.beforeEach(async ({ page, baseURL }) => {
+  await page.addInitScript(createMockVsCodeExtensionInitScript());
+  await page.goto(baseURL ?? "http://127.0.0.1:4174");
+  await expect(page.getByTestId("ext-source-trigger")).toBeVisible();
+});
+
+test("sample picker clears transient search on reopen and commits only a draft", async ({
+  page,
+}) => {
+  const trigger = page.getByTestId("ext-source-trigger");
+  const dialog = page.getByTestId("ext-theme-picker");
+  const search = dialog.getByRole("combobox");
+  const samples = dialog.getByRole("tab", { name: /Base \/ Sample/ });
+  await trigger.click();
+  await samples.click();
+  await search.fill("no such sample");
+  await expect(dialog.getByText("No matching sample themes.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /Use as Source/i })).toBeDisabled();
+  await search.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await expect(samples).toHaveAttribute("aria-selected", "true");
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
+  await search.fill("nord");
+  const item = dialog.getByRole("option", { name: /Nord/ });
+  await expect(item).toHaveAttribute("aria-selected", "true");
+  await expect(item.locator("[data-roles-found]")).not.toHaveAttribute("data-roles-found", "0");
+  await search.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toContainText("Nord");
+  await expect(trigger).toBeFocused();
+  const sent = await page.evaluate(() =>
+    (
+      window as Window & { __huefyMockVsCodeMessages: { type: string }[] }
+    ).__huefyMockVsCodeMessages.map((message) => message.type),
+  );
+  expect(sent).not.toContain("apply-theme");
+  expect(sent).not.toContain("load-installed-theme");
+});
+
+test("an installed source without host measurements stays at zero after loading", async ({
+  page,
+}) => {
+  const trigger = page.getByTestId("ext-source-trigger");
+  const dialog = page.getByTestId("ext-theme-picker");
+  await page.evaluate(() => {
+    (
+      window as Window & { __huefyMockInstalledThemeOptions?: { hold: boolean } }
+    ).__huefyMockInstalledThemeOptions = { hold: true };
+  });
+  await trigger.click();
+  await page.evaluate(() => {
+    const messages = (
+      window as Window & {
+        __huefyMockVsCodeMessages: { type: string; requestId: string }[];
+      }
+    ).__huefyMockVsCodeMessages;
+    const request = messages.find((msg) => msg.type === "list-installed-themes");
+    if (!request) throw new Error("Expected installed-theme request");
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: {
+          type: "installed-themes",
+          requestId: request.requestId,
+          themes: [
+            {
+              id: "dracula-theme.theme-dracula::Dracula Official",
+              label: "Dracula Official",
+              uiTheme: "vs-dark",
+              extensionId: "dracula-theme.theme-dracula",
+            },
+          ],
+        },
+      }),
+    );
+  });
+  const badge = dialog
+    .getByRole("option", { name: /Dracula Official/ })
+    .locator("[data-roles-found]");
+  await expect(badge).toHaveText("0/14");
+  await dialog.getByRole("combobox").press("Enter");
+  await expect(trigger).toContainText("Dracula Official");
+  await trigger.click();
+  await expect(badge).toHaveText("0/14");
+  await expect(badge).toHaveAttribute("title", /Preview unavailable/);
+  // Split editors show the inline badge; opening up the second pane must agree.
+  await page.setViewportSize({ width: 860, height: 768 });
+  await expect(dialog.getByText(/Preview unavailable/)).toBeVisible();
+  await page.keyboard.press("Escape");
+});
+
+test("picker keeps focus, arrow navigation commits the focused row and Esc closes one layer", async ({
+  page,
+}) => {
+  const trigger = page.getByTestId("ext-source-trigger");
+  const dialog = page.getByTestId("ext-theme-picker");
+  const search = dialog.getByRole("combobox");
+  const fine = page.getByRole("button", { name: "Fine-tune", exact: true });
+  await fine.click();
+  await trigger.press("Enter");
+  await expect(search).toBeFocused();
+  await expect(dialog.getByRole("button", { name: /Use as Source/i })).toBeEnabled();
+  await expect(search).toHaveAttribute("aria-expanded", "true");
+  await expect(search).toHaveAttribute(
+    "aria-controls",
+    (await dialog.getByRole("listbox").getAttribute("id"))!,
+  );
+  await search.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: /Use as Source/i })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(search).toBeFocused();
+  await search.fill("No matching theme");
+  await expect(search).toHaveAttribute("aria-expanded", "false");
+  await expect(search).not.toHaveAttribute("aria-activedescendant");
+  await search.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: /use active theme/i })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(fine).toHaveAttribute("aria-expanded", "true");
+
+  await trigger.press("Enter");
+  const options = dialog.getByRole("option");
+  await expect(options.nth(1)).toBeVisible();
+  await search.press("ArrowDown");
+  const activeId = await search.getAttribute("aria-activedescendant");
+  expect(activeId).toBeTruthy();
+  await expect(dialog.getByRole("option", { selected: true })).toHaveAttribute("id", activeId!);
+  const tabs = dialog.getByRole("tab");
+  await tabs.first().press("ArrowDown");
+  await expect(dialog.getByRole("option", { selected: true })).toHaveAttribute("id", activeId!);
+  await dialog.getByRole("button", { name: /Use as Source/i }).press("ArrowUp");
+  await expect(dialog.getByRole("option", { selected: true })).toHaveAttribute("id", activeId!);
+  await tabs.first().press("ArrowRight");
+  await expect(tabs.last()).toBeFocused();
+  await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
+  await tabs.last().press("ArrowLeft");
+  await expect(tabs.first()).toBeFocused();
+  await options.first().focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(options.nth(1)).toBeFocused();
+  await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
+  const choice = await options.nth(1).locator("strong").innerText();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toContainText(choice);
+  await expect(trigger).toBeFocused();
+});
+
+test("keyboard opening and closing a tool keeps focus in the edit loop", async ({ page }) => {
+  const fine = page.getByRole("button", { name: "Fine-tune", exact: true });
+  const firstHex = page.getByRole("textbox", { name: "Background HEX value", exact: true });
+  await fine.press("Enter");
+  await expect(firstHex).toBeFocused();
+  const oldValue = await firstHex.inputValue();
+  await firstHex.fill("#45");
+  await firstHex.press("Escape");
+  await expect(firstHex).toHaveValue(oldValue);
+  await firstHex.press("Escape");
+  await expect(firstHex).toBeHidden();
+  await expect(fine).toBeFocused();
+  for (const name of ["Tools", "Export"]) {
+    const trigger = page.getByRole("button", { name, exact: true });
+    await trigger.press("Space");
+    const sheet = page.getByRole("region", { name, exact: true });
+    await expect(sheet.locator(":focus")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  }
+});
+
+async function checkReachable(page: Page, layer: "dock" | "picker") {
+  const root =
+    layer === "picker"
+      ? page.getByTestId("ext-theme-picker")
+      : page.locator('[data-route="extension-studio"]');
+  const blocked = await root.locator("button:visible, input:visible").evaluateAll((nodes) =>
+    nodes
+      .filter((node) => node.getAttribute("role") !== "option")
+      .flatMap((node) => {
+        const { left, top, right, bottom, width, height } = node.getBoundingClientRect();
+        const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+        if (
+          left >= -1 &&
+          right <= innerWidth + 1 &&
+          top >= -1 &&
+          bottom <= innerHeight + 1 &&
+          width >= 20 &&
+          hit &&
+          node.contains(hit)
+        )
+          return [];
+        return [{ name: node.textContent || node.getAttribute("placeholder"), left, right, width }];
+      }),
+  );
+  expect(blocked, layer + " " + JSON.stringify(page.viewportSize())).toEqual([]);
+}
+
+test("split panes keep the source, search and live/revert/apply actions fully reachable", async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [390, 769],
+    [220, 740],
+    [310, 769],
+    [230, 769],
+    [322, 350],
+    [481, 600],
+    [541, 769],
+    [760, 769],
+    [1181, 820],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const trigger = page.getByTestId("ext-source-trigger");
+    await checkReachable(page, "dock");
+    await trigger.click();
+    const dialog = page.getByTestId("ext-theme-picker");
+    await expect(dialog.getByRole("option").first()).toBeVisible();
+    await checkReachable(page, "picker");
+    await expect(dialog.getByRole("combobox")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  }
+});
+
+test("Studio preview metadata stays readable without changing theme syntax tokens", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Fine-tune", exact: true }).click();
+  const bg = page.getByRole("textbox", { name: "Background HEX value", exact: true });
+  const comment = page.getByRole("textbox", { name: "Comment HEX value", exact: true });
+  const preview = page.locator("#huefy-extension-preview");
+  const label = preview.getByText("UTF-8", { exact: true });
+
+  for (const hex of ["#24283b", "#f4f2fb"]) {
+    await bg.fill(hex);
+    await bg.press("Enter");
+    await comment.fill(hex);
+    await comment.press("Enter");
+    await expect
+      .poll(() =>
+        preview.evaluate((node) =>
+          getComputedStyle(node).getPropertyValue("--huefy-syntax-comment").trim().toLowerCase(),
+        ),
+      )
+      .toBe(hex);
+
+    const contrast = await label.evaluate((node) => {
+      const luma = (value: string) =>
+        (value.match(/\d+/g) || [])
+          .slice(0, 3)
+          .map(Number)
+          .map((v) => v / 255)
+          .reduce(
+            (sum, v, i) =>
+              sum +
+              [0.2126, 0.7152, 0.0722][i] *
+                (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
+            0,
+          );
+      const fg = luma(getComputedStyle(node).color);
+      const bg = luma(getComputedStyle(node.parentElement!).backgroundColor);
+      return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test("dismissing the non-modal Studio sheet leaves an outside keyboard focus in place", async ({
+  page,
+}) => {
+  const fine = page.getByRole("button", { name: "Fine-tune", exact: true });
+  const preview = page.getByRole("region", { name: "Theme preview", exact: true });
+  await fine.press("Enter");
+  const sheet = page.getByRole("region", { name: "Fine-tune", exact: true });
+  await expect(
+    sheet.getByRole("textbox", { name: "Background HEX value", exact: true }),
+  ).toBeFocused();
+  const controlled = await sheet.getAttribute("id");
+  expect(controlled).toBeTruthy();
+  await expect(fine).toHaveAttribute("aria-controls", controlled!);
+  await preview.focus();
+  await preview.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(preview).toBeFocused();
+});
+
+test("Studio applies the displayed counterpart while retaining the original for comparison", async ({
+  page,
+}) => {
+  const preview = page.locator("#huefy-extension-preview");
+  const background = () =>
+    preview.evaluate((el) => el.style.getPropertyValue("--huefy-preview-bg"));
+  const original = await background();
+  expect(original).toMatch(/^#[\da-f]{6}$/i);
+  await page.getByRole("button", { name: "Tools", exact: true }).click();
+  const generate = page
+    .getByRole("region", { name: "Tools", exact: true })
+    .getByRole("button", { name: /^Generate (Light|Dark) pair$/ });
+  const swatch = generate.locator("..").locator("[style*='--swatch-color']").first();
+  const paired = await swatch.evaluate((el) => el.style.getPropertyValue("--swatch-color"));
+  expect(paired).toMatch(/^#[\da-f]{6}$/i);
+  expect(paired).not.toBe(original);
+  await generate.click();
+  await expect.poll(background).toBe(paired);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Original", exact: true }).click();
+  await expect.poll(background).toBe(original);
+});
+
+test("clipboard feedback expires and reappears on a confirmed second copy", async ({ page }) => {
+  await page.clock.install();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const copy = page
+    .getByRole("region", { name: "Export", exact: true })
+    .getByRole("button", { name: "Copy palette JSON", exact: true });
+  const feedback = page.getByRole("status").filter({ hasText: /^Palette JSON copied$/ });
+  await copy.click();
+  await expect(feedback).toBeVisible();
+  await page.clock.fastForward(4_100);
+  await expect(feedback).toHaveCount(0);
+  await copy.click();
+  await expect(feedback).toBeVisible();
+});
+
+test("editor and syntax rows reset their own role, not the other edits", async ({ page }) => {
+  await page.getByRole("button", { name: "Fine-tune", exact: true }).click();
+  const sheet = page.getByRole("region", { name: "Fine-tune", exact: true });
+  const selection = sheet.getByRole("textbox", { name: "Selection HEX value", exact: true });
+  const keyword = sheet.getByRole("textbox", { name: "Keyword HEX value", exact: true });
+  const originalSelection = await selection.inputValue();
+  const originalKeyword = await keyword.inputValue();
+  await selection.fill("#32496C");
+  await selection.press("Enter");
+  await keyword.fill("#5198D4");
+  await keyword.press("Enter");
+  await expect(selection).toHaveValue("#32496C");
+  await expect(keyword).toHaveValue("#5198D4");
+  await sheet.getByRole("button", { name: "Reset Selection", exact: true }).click();
+  await expect(selection).toHaveValue(originalSelection);
+  await expect(keyword).toHaveValue("#5198D4");
+  await sheet.getByRole("button", { name: "Reset Keyword", exact: true }).click();
+  await expect(keyword).toHaveValue(originalKeyword);
+});
+
+test("wide Focus Panel toggles bottom dock and right vertical panel while preserving state and hiding toggle when narrow", async ({
+  page,
+}) => {
+  const studio = page.locator('[data-route="extension-studio"]');
+  const expandBtn = page.getByRole("button", { name: "Expand composer", exact: true });
+  const returnBtn = page.getByRole("button", { name: "Return to dock", exact: true });
+
+  // Narrow Live Studio (<= 960px): expand button stays hidden.
+  for (const width of [540, 760, 960]) {
+    await page.setViewportSize({ width, height: 768 });
+    await expect(studio).toHaveAttribute("data-composer-layout", "dock");
+    await expect(expandBtn).toHaveCount(0);
+  }
+
+  // Wide Focus Panel (> 960px): expand button appears next to reset and switches to right side panel.
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await expect(expandBtn).toBeVisible();
+  await checkReachable(page, "dock");
+
+  // Mutate state before toggling: lock Keyword, toggle Live On, edit via candidate click.
+  const lockBtn = page.getByTestId("composer-active-lock");
+  await lockBtn.click();
+  await expect(lockBtn).toHaveAttribute("aria-pressed", "true");
+
+  const liveBtn = page.getByRole("button", { name: "Live", exact: true });
+  await liveBtn.click();
+  await expect(liveBtn).toHaveAttribute("aria-pressed", "true");
+
+  const preview = page.locator("#huefy-extension-preview");
+  const option2 = page.getByRole("button", { name: "Apply option 2", exact: true });
+  await option2.click();
+  const editedBg = await preview.evaluate((el) => el.style.getPropertyValue("--huefy-preview-bg"));
+
+  // Expand to right vertical panel.
+  await expandBtn.click();
+  await expect(studio).toHaveAttribute("data-composer-layout", "side");
+  await expect(returnBtn).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Lightness", exact: true })).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Chroma", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Fine-tune", exact: true })).toBeHidden();
+
+  // Verify 2-column split geometry: preview on left, 304px composer panel on right, no overlap,
+  // and composer toast stays a compact floating HUD instead of stretching inside the right rail.
+  const geometry = await page.evaluate(() => {
+    const previewRect = document.querySelector("#huefy-extension-preview")!.getBoundingClientRect();
+    const composerRect = document
+      .querySelector(
+        '[data-route="extension-studio"] [class*="color-composer"]:not([class*="color-composer-toast"])',
+      )!
+      .getBoundingClientRect();
+    const orbRect = document
+      .querySelector('[data-route="extension-studio"] [class*="color-field"]')!
+      .getBoundingClientRect();
+    const toastRect = document
+      .querySelector('[data-route="extension-studio"] [class*="color-composer-toast"]')
+      ?.getBoundingClientRect();
+    return {
+      previewRight: previewRect.right,
+      composerLeft: composerRect.left,
+      composerWidth: Math.round(composerRect.width),
+      composerHeight: Math.round(composerRect.height),
+      orbWidth: Math.round(orbRect.width),
+      toastHeight: toastRect ? Math.round(toastRect.height) : null,
+      overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  expect(geometry.composerWidth).toBe(304);
+  expect(geometry.composerHeight).toBeGreaterThan(680);
+  expect(geometry.orbWidth).toBe(176);
+  if (geometry.toastHeight !== null) {
+    expect(geometry.toastHeight).toBeLessThan(60);
+  }
+  expect(geometry.previewRight).toBeLessThan(geometry.composerLeft);
+  expect(geometry.overflowX).toBe(0);
+
+  // State preserved across toggle.
+  await expect(lockBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(liveBtn).toHaveAttribute("aria-pressed", "true");
+  expect(await preview.evaluate((el) => el.style.getPropertyValue("--huefy-preview-bg"))).toBe(
+    editedBg,
+  );
+
+  // Medium-wide Focus Panel (961-1180px): right panel stays intact and all controls stay reachable.
+  await page.setViewportSize({ width: 1020, height: 800 });
+  await expect(studio).toHaveAttribute("data-composer-layout", "side");
+  await expect(page.getByRole("slider", { name: "Lightness", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Revert", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Apply", exact: true })).toBeVisible();
+
+  // Source Picker Escape layering: first Esc closes picker only; second Esc returns to bottom dock.
+  const trigger = page.getByTestId("ext-source-trigger");
+  await trigger.click();
+  await expect(page.getByTestId("ext-theme-picker")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("ext-theme-picker")).toBeHidden();
+  await expect(studio).toHaveAttribute("data-composer-layout", "side");
+  await page.keyboard.press("Escape");
+  await expect(studio).toHaveAttribute("data-composer-layout", "dock");
+  await expect(expandBtn).toBeVisible();
+  await expect(page.getByRole("button", { name: "Fine-tune", exact: true })).toBeVisible();
+
+  // Re-open, resize narrow -> auto-returns to dock and hides expand button; widen -> restores side.
+  await expandBtn.click();
+  await expect(studio).toHaveAttribute("data-composer-layout", "side");
+  await page.setViewportSize({ width: 540, height: 768 });
+  await expect(studio).toHaveAttribute("data-composer-layout", "dock");
+  await expect(expandBtn).toHaveCount(0);
+  await expect(returnBtn).toHaveCount(0);
+  await expect(lockBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(liveBtn).toHaveAttribute("aria-pressed", "true");
+
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await expect(studio).toHaveAttribute("data-composer-layout", "side");
+  await returnBtn.click();
+  await expect(studio).toHaveAttribute("data-composer-layout", "dock");
+  await expect(expandBtn).toBeVisible();
+});
+
+test("right vertical composer panel stays localized and overflow-free across all 6 locales", async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 820 });
+  const cases = [
+    ["en-US", "Expand composer", "Return to dock"],
+    ["ko-KR", "컴포저 펼치기", "아래 독으로"],
+    ["ja-JP", "コンポーザーを展開", "ドックに戻す"],
+    ["zh-cn", "展开配色器", "返回底部栏"],
+    ["es-MX", "Expandir compositor", "Volver al dock"],
+    ["pt-BR", "Expandir compositor", "Voltar ao dock"],
+  ] as const;
+
+  let activeHostLocale: string = cases[0][0];
+  await page.route("**/*", async (route) => {
+    if (route.request().resourceType() !== "document") return route.continue();
+    const response = await route.fetch();
+    const body = (await response.text()).replace(
+      "<html",
+      `<html data-huefy-vscode-locale="${activeHostLocale}"`,
+    );
+    return route.fulfill({ response, body });
+  });
+
+  for (const [hostLocale, expandLabel, returnLabel] of cases) {
+    activeHostLocale = hostLocale;
+    await page.goto(baseURL ?? "http://127.0.0.1:4174");
+    await expect(page.getByTestId("ext-source-trigger")).toBeVisible();
+    const expandBtn = page.getByRole("button", { name: expandLabel, exact: true });
+    await expect(expandBtn).toBeVisible();
+    await expandBtn.click();
+    await expect(page.getByRole("button", { name: returnLabel, exact: true })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, hostLocale).toBe(0);
+  }
+});

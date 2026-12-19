@@ -1,0 +1,42 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "huefy:build-web",
+      "type": "npm",
+      "script": "build",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "huefy:sync-extension-webview",
+      "type": "shell",
+      "command": "node ./scripts/sync-extension-webview-dist.mjs",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "huefy:install-extension-deps",
+      "type": "npm",
+      "script": "extension:install",
+      "problemMatcher": []
+    },
+    {
+      "label": "huefy:compile-extension",
+      "type": "npm",
+      "script": "extension:compile",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "huefy:prep-extension-host",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "huefy:build-web",
+        "huefy:sync-extension-webview",
+        "huefy:compile-extension"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

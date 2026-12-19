@@ -1,0 +1,13 @@
+# Supabase CLI configuration for Huefy.
+# Database schema is managed exclusively by supabase/migrations/.
+project_id = "huefy"
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[functions.theme-og]
+verify_jwt = false

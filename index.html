@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/favicon.png?v=20261219" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="index,follow" />
+    <title>Huefy — OKLCH Themes: VS Code, JetBrains &amp; Terminals</title>
+    <meta
+      name="description"
+      content="Pick one OKLCH hue to build a balanced 14-color coding theme. Export directly to VS Code, JetBrains, Ghostty, Alacritty, Kitty, iTerm2, and Windows Terminal."
+    />
+    <link rel="canonical" href="https://huefy.tech/" />
+    <link rel="alternate" hreflang="x-default" href="https://huefy.tech/" />
+    <link rel="alternate" hreflang="en" href="https://huefy.tech/en" />
+    <link rel="alternate" hreflang="zh-CN" href="https://huefy.tech/zh-cn" />
+    <link rel="alternate" hreflang="es" href="https://huefy.tech/es" />
+    <link rel="alternate" hreflang="pt-BR" href="https://huefy.tech/pt-br" />
+    <link rel="alternate" hreflang="ja" href="https://huefy.tech/ja" />
+    <link rel="alternate" hreflang="ko" href="https://huefy.tech/ko" />
+    <!-- Site-level Open Graph / Twitter defaults; per-page values are refined at build time and runtime. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://huefy.tech/" />
+    <meta property="og:site_name" content="Huefy" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta property="og:locale:alternate" content="pt_BR" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta property="og:locale:alternate" content="ko_KR" />
+    <meta property="og:title" content="Huefy — OKLCH Themes: VS Code, JetBrains &amp; Terminals" />
+    <meta
+      property="og:description"
+      content="Pick one OKLCH hue to build a balanced 14-color coding theme. Export directly to VS Code, JetBrains, Ghostty, Alacritty, Kitty, iTerm2, and Windows Terminal."
+    />
+    <meta property="og:image" content="https://huefy.tech/og/en.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Huefy — OKLCH Themes: VS Code, JetBrains &amp; Terminals" />
+    <meta
+      name="twitter:description"
+      content="Pick one OKLCH hue to build a balanced 14-color coding theme. Export directly to VS Code, JetBrains, Ghostty, Alacritty, Kitty, iTerm2, and Windows Terminal."
+    />
+    <meta name="twitter:image" content="https://huefy.tech/og/en.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Huefy",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web, macOS, Windows, Linux",
+        "description": "Pick one OKLCH hue to build a balanced 14-color coding theme. Export directly to VS Code, JetBrains, Ghostty, Alacritty, Kitty, iTerm2, and Windows Terminal.",
+        "url": "https://huefy.tech/",
+        "image": "https://huefy.tech/og/en.png",
+        "inLanguage": "en",
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #0d0e10;
+        color: #eceef2;
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+      @media (prefers-color-scheme: light) {
+        html,
+        body {
+          background: #ffffff;
+          color: #111418;
+        }
+      }
+      .huefy-bootstrap {
+        display: grid;
+        min-block-size: 100svh;
+        padding: 24px;
+        box-sizing: border-box;
+        align-content: center;
+        justify-items: center;
+        text-align: center;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        animation: huefy-boot-fallback 0.2s ease 2s forwards;
+      }
+      .huefy-bootstrap p {
+        margin: 0;
+      }
+      @keyframes huefy-boot-fallback {
+        0% {
+          opacity: 0;
+          visibility: visible;
+          pointer-events: none;
+        }
+        100% {
+          opacity: 1;
+          visibility: visible;
+          pointer-events: auto;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .huefy-bootstrap {
+          animation-duration: 0.01ms;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <main class="huefy-bootstrap" aria-label="Huefy">
+        <p>If this stays on screen, reload the page to try again.</p>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

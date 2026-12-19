@@ -1,0 +1,156 @@
+.shell {
+  --huefy-webview-fg: var(--cb-page-fg);
+  --huefy-webview-muted: var(--cb-muted-readable);
+  --huefy-webview-bg: var(--cb-page-bg);
+  --huefy-webview-surface: var(--cb-glass-surface-strong);
+  --huefy-webview-widget: var(--cb-surface-elevated);
+  --huefy-webview-border: var(--cb-border-subtle);
+  --huefy-webview-focus: var(--cb-focus-ring);
+  --huefy-webview-primary-fg: var(--cb-text-inverse);
+  --huefy-webview-primary-bg: var(--cb-accent-primary);
+  --huefy-webview-primary-hover: var(--cb-cta-hover);
+  --huefy-webview-secondary-fg: var(--cb-text-secondary);
+  --huefy-webview-secondary-bg: var(--cb-layer-glass-tint-xs);
+  --huefy-webview-secondary-hover: var(--cb-control-hover);
+  --huefy-webview-button-border: var(--cb-border-subtle);
+  --huefy-webview-input-bg: var(--cb-surface-elevated);
+  --huefy-webview-font: var(--vscode-font-family, var(--cb-font-sans));
+  --huefy-webview-font-size: var(--vscode-font-size, 13px);
+  --huefy-webview-code-font: var(
+    --vscode-editor-font-family,
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    "Liberation Mono",
+    "Courier New",
+    monospace
+  );
+  --huefy-webview-code-font-size: var(--vscode-editor-font-size, 12px);
+
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
+  color: var(--huefy-webview-fg);
+  background: var(--huefy-webview-bg);
+  font-family: var(--huefy-webview-font);
+  font-size: var(--huefy-webview-font-size);
+}
+
+.chrome {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  height: var(--cb-header-height);
+  min-height: var(--cb-header-height);
+  padding: var(--cb-pad-header);
+  background: var(--huefy-webview-bg);
+}
+
+.chromeInner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cb-space-3);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cb-space-3-5);
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.brandMarkWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cb-space-2);
+  color: var(--cb-text-strong);
+}
+
+.brandMark {
+  flex: 0 0 auto;
+  color: var(--cb-text-strong);
+}
+
+.title {
+  color: var(--cb-text-strong);
+  font-size: var(--cb-text-15);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cb-space-half);
+  padding: var(--cb-space-half);
+  border-radius: var(--cb-radius-btn);
+  border: 0;
+  background: var(--cb-control-subtle);
+}
+
+.tab {
+  height: 26px;
+  min-height: 26px;
+  padding: var(--cb-pad-btn-sm);
+  border-radius: var(--cb-radius-control);
+  border: 0;
+  background: transparent;
+  color: var(--cb-text-secondary);
+  font-size: var(--cb-text-12);
+  font-weight: 500;
+}
+
+.tab:hover {
+  color: var(--cb-text);
+  background: transparent;
+}
+
+.tabActive {
+  background: var(--cb-control-elevated-bg);
+  color: var(--cb-text-strong);
+  box-shadow: var(--cb-control-elevated-shadow);
+  font-weight: 500;
+}
+
+.tabActive:hover {
+  background: var(--cb-control-elevated-bg);
+  color: var(--cb-text-strong);
+}
+
+.stage {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.surface {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.surfaceHidden {
+  display: none;
+}
+
+@media (max-width: 680px) {
+  .chrome {
+    padding: var(--cb-space-0) var(--cb-space-3);
+  }
+
+  .brand {
+    gap: var(--cb-space-2);
+  }
+}

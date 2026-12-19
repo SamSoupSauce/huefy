@@ -1,0 +1,285 @@
+/* Spherical OKLCH hue orb and radial dial ring (includes 24-stop fallback for browsers without `in oklch`). */
+
+.hue-orb-seat {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  padding: var(--cb-orb-dial-pad);
+  border: 0;
+  background: transparent;
+}
+
+.hue-orb-seat::after {
+  content: "";
+  position: absolute;
+  left: 21%;
+  right: 21%;
+  bottom: 6px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cb-orb-contact-shadow);
+  filter: blur(4px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hue-orb-dial {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+}
+
+.hue-orb-ticks-minor {
+  stroke: var(--cb-orb-dial-minor);
+  transition: opacity 160ms ease;
+}
+
+.hue-orb-ticks-major {
+  stroke: var(--cb-orb-dial-major);
+  transition: opacity 160ms ease;
+}
+
+.hue-orb-dial-engaged .hue-orb-ticks-minor {
+  opacity: 0.72;
+}
+
+.hue-orb-dial-engaged .hue-orb-ticks-major {
+  opacity: 0.88;
+}
+
+.hue-orb-tick {
+  stroke: var(--cb-orb-dial-minor-active);
+  opacity: 0;
+  transition: opacity 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hue-orb-tick-major {
+  stroke: var(--cb-orb-dial-major-active);
+}
+
+.hue-orb-tick-center {
+  opacity: 0.36;
+}
+
+.hue-orb-tick-near,
+.hue-orb-tick-far {
+  opacity: 0;
+}
+
+.hue-orb-tick-cluster-engaged .hue-orb-tick-center {
+  opacity: 1;
+}
+
+.hue-orb-tick-cluster-engaged .hue-orb-tick-near {
+  opacity: 0.62;
+}
+
+.hue-orb-tick-cluster-engaged .hue-orb-tick-far {
+  opacity: 0.28;
+}
+
+.hue-orb-tick-detent {
+  stroke: var(--cb-orb-dial-needle-active);
+}
+
+.hue-orb-needle {
+  stroke: var(--cb-orb-dial-needle);
+  opacity: 0.86;
+  transition: opacity 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hue-orb-needle-engaged {
+  stroke: var(--cb-orb-dial-needle-active);
+  opacity: 1;
+}
+
+.hue-orb-needle-detent {
+  stroke: var(--cb-orb-dial-needle-active);
+}
+
+.color-field {
+  position: relative;
+  z-index: 2;
+  inline-size: var(--cb-orb-size-expanded);
+  block-size: var(--cb-orb-size-expanded);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      circle at 34% 27%,
+      var(--cb-orb-key-strong) 0%,
+      var(--cb-orb-key-mid) 9%,
+      transparent 28%
+    ),
+    radial-gradient(at 58% 94%, var(--cb-orb-bounce) 0%, transparent 26%),
+    radial-gradient(
+      circle at 46% 42%,
+      transparent 52%,
+      var(--cb-orb-term-mid) 72%,
+      var(--cb-orb-term-outer) 90%,
+      var(--cb-orb-term-edge) 100%
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      var(--cb-orb-core-0) 0%,
+      var(--cb-orb-core-1) 30%,
+      var(--cb-orb-core-2) 50%,
+      transparent 64%
+    ),
+    conic-gradient(
+      from 0deg in oklch longer hue,
+      var(--cb-orb-conic-start),
+      var(--cb-orb-conic-end)
+    );
+  box-shadow:
+    inset 0 -9px 16px var(--cb-orb-inset-bottom),
+    inset 0 2px 4px var(--cb-orb-inset-top),
+    0 12px 16px -8px var(--cb-orb-drop-far),
+    0 3px 6px var(--cb-orb-drop-near);
+}
+
+@supports not (background: conic-gradient(in oklch, red, blue)) {
+  .color-field {
+    background:
+      radial-gradient(
+        circle at 34% 27%,
+        var(--cb-orb-key-strong) 0%,
+        var(--cb-orb-key-mid) 9%,
+        transparent 28%
+      ),
+      radial-gradient(at 58% 94%, var(--cb-orb-bounce) 0%, transparent 26%),
+      radial-gradient(
+        circle at 46% 42%,
+        transparent 52%,
+        var(--cb-orb-term-mid) 72%,
+        var(--cb-orb-term-outer) 90%,
+        var(--cb-orb-term-edge) 100%
+      ),
+      radial-gradient(
+        circle at 50% 50%,
+        var(--cb-orb-core-0) 0%,
+        var(--cb-orb-core-1) 30%,
+        var(--cb-orb-core-2) 50%,
+        transparent 64%
+      ),
+      conic-gradient(
+        from 0deg at 50% 50%,
+        var(--cb-orb-c0) 0deg,
+        var(--cb-orb-c1) 15deg,
+        var(--cb-orb-c2) 30deg,
+        var(--cb-orb-c3) 45deg,
+        var(--cb-orb-c4) 60deg,
+        var(--cb-orb-c5) 75deg,
+        var(--cb-orb-c6) 90deg,
+        var(--cb-orb-c7) 105deg,
+        var(--cb-orb-c8) 120deg,
+        var(--cb-orb-c9) 135deg,
+        var(--cb-orb-c10) 150deg,
+        var(--cb-orb-c11) 165deg,
+        var(--cb-orb-c12) 180deg,
+        var(--cb-orb-c13) 195deg,
+        var(--cb-orb-c14) 210deg,
+        var(--cb-orb-c15) 225deg,
+        var(--cb-orb-c16) 240deg,
+        var(--cb-orb-c17) 255deg,
+        var(--cb-orb-c18) 270deg,
+        var(--cb-orb-c19) 285deg,
+        var(--cb-orb-c20) 300deg,
+        var(--cb-orb-c21) 315deg,
+        var(--cb-orb-c22) 330deg,
+        var(--cb-orb-c23) 345deg,
+        var(--cb-orb-c24) 360deg
+      );
+  }
+}
+
+.color-field-dragging {
+  cursor: grabbing;
+}
+
+.color-field:focus-visible {
+  outline: 2px solid var(--cb-focus-ring);
+  outline-offset: 3px;
+}
+
+/* Crisp curved glass specular catchlight */
+.color-field::before {
+  content: "";
+  position: absolute;
+  top: 8%;
+  left: 16%;
+  width: 26%;
+  height: 14%;
+  border-radius: 50%;
+  transform: rotate(-26deg);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    var(--cb-orb-glint-0) 0%,
+    var(--cb-orb-glint-1) 44%,
+    transparent 74%
+  );
+  filter: blur(0.8px);
+}
+
+/* Tactile bead pinned on true OKLCH hue/chroma coordinates */
+.color-field::after {
+  content: "";
+  position: absolute;
+  left: var(--composer-x, 50%);
+  top: var(--composer-y, 45%);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(1);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 36% 32%, var(--cb-orb-bead-glint) 0%, transparent 44%),
+    radial-gradient(circle at 68% 72%, var(--cb-orb-bead-shade) 0%, transparent 52%),
+    var(--composer-a);
+  box-shadow:
+    inset 0 0 0 1.5px var(--cb-orb-bead-ring),
+    0 0 0 1px var(--cb-orb-bead-outer),
+    2px 3px 5px var(--cb-orb-bead-shadow-near),
+    0 1px 2px var(--cb-orb-bead-shadow-far);
+}
+
+.color-field-dragging::after {
+  transform: translate(-50%, -50%) scale(1.14);
+  transition: transform 90ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    inset 0 0 0 1.75px var(--cb-orb-bead-ring-active),
+    0 0 0 1.5px var(--cb-orb-bead-outer-active),
+    3px 5px 8px var(--cb-orb-bead-shadow-near),
+    0 2px 4px var(--cb-orb-bead-shadow-far);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hue-orb-ticks-minor,
+  .hue-orb-ticks-major,
+  .hue-orb-tick,
+  .hue-orb-needle,
+  .color-field::after,
+  .color-field-dragging::after {
+    transition: none;
+  }
+
+  .color-field-dragging::after {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}

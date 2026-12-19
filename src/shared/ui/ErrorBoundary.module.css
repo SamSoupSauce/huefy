@@ -1,0 +1,41 @@
+.wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--cb-space-8);
+  background: var(--cb-page-bg);
+}
+
+.card {
+  width: min(620px, 100%);
+  border: 1px solid var(--cb-border-default);
+  background: var(--cb-surface-base);
+  border-radius: var(--cb-radius-md);
+  padding: var(--cb-pad-panel-md);
+  display: grid;
+  gap: var(--cb-space-legacy-097);
+  color: var(--cb-text);
+  box-shadow: 0 20px 48px var(--cb-black-shadow-strong);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.message {
+  margin: 0;
+  color: var(--cb-muted);
+  line-height: 1.5;
+}
+
+.button {
+  justify-self: start;
+  background: var(--cb-layer-glass-surface-soft);
+  color: var(--cb-text-strong);
+  border: 1px solid transparent;
+  border-radius: var(--cb-radius-sm);
+  padding: var(--cb-space-legacy-224);
+  cursor: pointer;
+  font-weight: 600;
+}

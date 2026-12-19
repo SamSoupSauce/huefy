@@ -1,0 +1,196 @@
+import { usePortableThemeSource } from "@/app/builder/usePortableThemeSource";
+import { useCallback, useState } from "react";
+import { useContrastMetrics } from "@/app/metrics/useContrastMetrics";
+import { useThemeExports } from "@/app/exports/useThemeExports";
+import { useThemeHistory } from "@/app/history/useThemeHistory";
+import { useThemeMutations } from "@/app/mutations/useThemeMutations";
+import { useThemePersistence } from "@/app/persistence/useThemePersistence";
+import { usePins } from "@/app/pins/usePins";
+import { useThemePerformance } from "@/app/metrics/useThemePerformance";
+import { useReferenceTheme } from "@/app/reference/useReferenceTheme";
+import { useUndoRedoHotkeys } from "@/app/history/useUndoRedoHotkeys";
+import type { Translator } from "@/app/panel/usePanelComposition.types";
+import { useToast } from "@/app/toast/useToast";
+import type { UseThemeBuilderState } from "@/app/builder/useThemeBuilder.types";
+import { buildPreviewPaletteThemePatch } from "@/app/preview/previewThemePatch";
+import { parseEncodedRecipe, recipeToPalette } from "@/shared/domain/themeRecipe";
+import { loadPins, loadPortableSourceBaseline, loadTheme } from "@/shared/infra/storage";
+import { cloneTheme, defaultTheme, type Theme } from "@/shared/model/models";
+import { type MessageKey } from "@/shared/model/i18n";
+
+const translateReadyStatus = (t: Translator) => t("status.ready" satisfies MessageKey);
+
+const resolveInitialRemixTheme = (): Theme | null => {
+  if (typeof window === "undefined") return null;
+  const source = new URLSearchParams(window.location.search).get("recipe");
+  if (!source) return null;
+  const recipe = parseEncodedRecipe(source);
+  if (!recipe) return null;
+  const base = buildPreviewPaletteThemePatch(cloneTheme(defaultTheme), recipeToPalette(recipe));
+  const name = recipe.name?.trim();
+  return name ? { ...base, name } : base;
+};
+
+export const useThemeBuilder = (t: Translator): UseThemeBuilderState => {
+  const [theme, setTheme] = useState<Theme>(() => loadTheme(defaultTheme));
+  const [referenceTheme, setReferenceTheme] = useState<Theme>(() => {
+    const remix = resolveInitialRemixTheme();
+    if (remix) return remix;
+    const id = theme.meta.portableSource?.id;
+    return (id ? loadPortableSourceBaseline(id) : null) ?? cloneTheme(theme);
+  });
+  const [pins, setPins] = useState<Theme[]>(() => loadPins());
+  const ready = translateReadyStatus(t);
+  const [previousReady, setPreviousReady] = useState(ready);
+  const [status, setStatus] = useState(ready);
+  if (previousReady !== ready) {
+    setPreviousReady(ready);
+    setStatus(ready);
+  }
+  const { toast, showToast } = useToast();
+  const {
+    copyConfig,
+    exportThemeJson,
+    exportIterm2,
+    exportWindowsTerminal,
+    exportAlacritty,
+    exportKitty,
+    exportTerminalBundle,
+    exportGhostty,
+    exportCmux,
+    exportJetBrains,
+    exportTarget,
+  } = useThemeExports({
+    theme,
+    t,
+    showToast,
+    setStatus,
+  });
+  const { initialLoadMs, lastThemeApplyMs, markThemeMutationStart } = useThemePerformance(theme);
+  const {
+    history,
+    future,
+    isPreviewActive,
+    pushHistory,
+    setThemePreview,
+    commitThemePreview,
+    undo,
+    redo,
+  } = useThemeHistory({
+    theme,
+    setTheme,
+    onThemeMutationStart: markThemeMutationStart,
+    setStatus,
+    showToast,
+    t,
+  });
+  const showOriginal = useCallback((original: Theme) => {
+    setReferenceTheme(original);
+  }, []);
+  const portableSource = usePortableThemeSource({ theme, pushTheme: pushHistory, showOriginal });
+  const { loadReferenceJson } = useReferenceTheme({
+    referenceTheme,
+    setReferenceTheme,
+    showToast,
+    t,
+  });
+  const { pinCurrent, applyPin, removePin } = usePins({
+    theme,
+    pins,
+    setPins,
+    pushHistory,
+    setStatus,
+    showToast,
+    t,
+  });
+  const { setUiColor, setTokenColor, setTypographyValue, runGlobalAdjust, applyPopularTheme } =
+    useThemeMutations({
+      pushHistory,
+      setStatus,
+      showToast,
+      t,
+    });
+
+  const persistence = useThemePersistence({
+    theme,
+    pins,
+    pauseThemePersistence: isPreviewActive,
+  });
+
+  useUndoRedoHotkeys({ onUndo: undo, onRedo: redo });
+
+  const { contrastRatio, wcagLevel } = useContrastMetrics(theme);
+
+  const themeState = {
+    theme,
+    status,
+    toast,
+  };
+
+  const reference = {
+    theme: referenceTheme,
+    loadReferenceJson,
+  };
+
+  const historyState = {
+    history,
+    future,
+    undo,
+    redo,
+  };
+
+  const previewSession = {
+    isPreviewActive,
+    setThemePreview,
+    commitThemePreview,
+  };
+
+  const pinState = {
+    items: pins,
+    pinCurrent,
+    applyPin,
+    removePin,
+  };
+
+  const mutations = {
+    setUiColor,
+    setTokenColor,
+    setTypographyValue,
+    runGlobalAdjust,
+    applyPopularTheme,
+  };
+
+  const exportActions = {
+    copyConfig,
+    exportThemeJson,
+    exportIterm2,
+    exportWindowsTerminal,
+    exportAlacritty,
+    exportKitty,
+    exportTerminalBundle,
+    exportGhostty,
+    exportCmux,
+    exportJetBrains,
+    exportTarget,
+  };
+
+  const metrics = {
+    contrastRatio,
+    wcagLevel,
+    initialLoadMs,
+    lastThemeApplyMs,
+  };
+
+  return {
+    themeState,
+    portableSource,
+    reference,
+    history: historyState,
+    previewSession,
+    pins: pinState,
+    mutations,
+    exports: exportActions,
+    metrics,
+    persistence,
+  };
+};

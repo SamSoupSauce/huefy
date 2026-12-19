@@ -1,0 +1,652 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  deleteThemeAnon,
+  fetchThemeById,
+  fetchThemePage,
+  fetchThemes,
+  fetchThemesByHandle,
+  fetchMyLikedThemeIds,
+  incrementInstall,
+  LikeRateLimitError,
+  likeTheme,
+  PublishApiError,
+  publishTheme,
+  publishThemeAnon,
+  unlikeTheme,
+} from "../../../src/shared/infra/supabaseFeed";
+import {
+  getAnonDeleteToken,
+  saveAnonDeleteToken,
+} from "../../../src/shared/infra/anonDeleteTokens";
+
+type Call = { url: string; method: string; body?: unknown; headers: Record<string, string> };
+
+const calls: Call[] = [];
+
+const makeLocalStorage = () => {
+  const store = new Map<string, string>();
+  return {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+    clear: () => store.clear(),
+  };
+};
+
+const localStorage = makeLocalStorage();
+
+const stubFetch = (response: unknown = [], ok = true) => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({
+        url,
+        method: init?.method ?? "GET",
+        body: init?.body ? JSON.parse(init.body as string) : undefined,
+        headers: (init?.headers as Record<string, string>) ?? {},
+      });
+      return { ok, status: ok ? 200 : 404, json: async () => response } as Response;
+    }),
+  );
+};
+
+describe("supabase feed counters", () => {
+  beforeEach(() => {
+    calls.length = 0;
+    localStorage.clear();
+    localStorage.setItem("huefy.sb.access_token", "test-jwt");
+    vi.stubEnv("VITE_ENABLE_GITHUB_AUTH", "1");
+    vi.stubGlobal("window", { localStorage });
+    vi.stubGlobal("crypto", { randomUUID: () => "session-1" });
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("likeTheme calls the authenticated like RPC carrying the user JWT without session_id and returns parsed count", async () => {
+    stubFetch([{ is_liked: true, like_count: 5 }]);
+    const result = await likeTheme("theme-1");
+    expect(result).toEqual({ isLiked: true, likeCount: 5 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toContain("/rest/v1/rpc/toggle_theme_like");
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].body).toEqual({ target_theme_id: "theme-1", liked: true });
+    expect(calls[0].headers.Authorization).toBe("Bearer test-jwt");
+  });
+
+  it("unlikeTheme calls the authenticated like RPC with liked=false and returns parsed count", async () => {
+    stubFetch([{ is_liked: false, like_count: 4 }]);
+    const result = await unlikeTheme("theme-1");
+    expect(result).toEqual({ isLiked: false, likeCount: 4 });
+    expect(calls[0].url).toContain("/rest/v1/rpc/toggle_theme_like");
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].body).toEqual({ target_theme_id: "theme-1", liked: false });
+    expect(calls[0].headers.Authorization).toBe("Bearer test-jwt");
+  });
+
+  it("likeTheme routes anonymous likes through POST /api/like instead of calling Supabase directly and returns parsed count", async () => {
+    localStorage.clear();
+    stubFetch({ liked: true, likeCount: 7 });
+
+    const result = await likeTheme("theme-1");
+
+    expect(result).toEqual({ isLiked: true, likeCount: 7 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe("/api/like");
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].body).toEqual({ themeId: "theme-1", liked: true });
+    expect(calls[0].headers.Authorization).toBeUndefined();
+  });
+
+  it("likeTheme clears stale JWT on 401 and falls back to /api/like", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({
+          url,
+          method: init?.method ?? "GET",
+          body: init?.body ? JSON.parse(init.body as string) : undefined,
+          headers: (init?.headers as Record<string, string>) ?? {},
+        });
+        return {
+          ok: calls.length > 1,
+          status: calls.length > 1 ? 200 : 401,
+          json: async () => (calls.length > 1 ? { liked: true, likeCount: 1 } : {}),
+        } as Response;
+      }),
+    );
+
+    await likeTheme("theme-1");
+
+    expect(calls).toHaveLength(2);
+    expect(calls[0].url).toContain("/rest/v1/rpc/toggle_theme_like");
+    expect(calls[0].headers.Authorization).toBe("Bearer test-jwt");
+    expect(calls[1].url).toBe("/api/like");
+    expect(calls[1].body).toEqual({ themeId: "theme-1", liked: true });
+    expect(localStorage.getItem("huefy.sb.access_token")).toBeNull();
+  });
+
+  it("likeTheme throws LikeRateLimitError on HTTP 429 from /api/like and DB 42901 from RPC", async () => {
+    localStorage.clear();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          ({
+            ok: false,
+            status: 429,
+            json: async () => ({ error: "rate_limited" }),
+          }) as Response,
+      ),
+    );
+    await expect(likeTheme("theme-1")).rejects.toBeInstanceOf(LikeRateLimitError);
+
+    localStorage.setItem("huefy.sb.access_token", "test-jwt");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          ({
+            ok: false,
+            status: 400,
+            json: async () => ({ code: "42901", message: "like rate limit exceeded" }),
+          }) as Response,
+      ),
+    );
+    await expect(likeTheme("theme-1")).rejects.toBeInstanceOf(LikeRateLimitError);
+  });
+
+  it("incrementInstall calls the install RPC with the theme id", async () => {
+    stubFetch();
+    await incrementInstall("theme-2");
+    expect(calls[0].url).toContain("/rest/v1/rpc/increment_install");
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].body).toEqual({ theme: "theme-2", session_id: "session-1" });
+  });
+
+  it("fetchMyLikedThemeIds maps rows to ids; returns [] without a token", async () => {
+    stubFetch([{ theme_id: "a" }, { theme_id: "b" }]);
+    expect(await fetchMyLikedThemeIds()).toEqual(["a", "b"]);
+
+    localStorage.clear();
+    expect(await fetchMyLikedThemeIds()).toEqual([]);
+  });
+
+  it("v1 default (VITE_ENABLE_GITHUB_AUTH unset) ignores stale local JWT and routes likes anonymously", async () => {
+    vi.stubEnv("VITE_ENABLE_GITHUB_AUTH", "");
+    stubFetch({ liked: true, likeCount: 3 });
+
+    expect(await fetchMyLikedThemeIds()).toEqual([]);
+    const res = await likeTheme("theme-1");
+    expect(res).toEqual({ isLiked: true, likeCount: 3 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe("/api/like");
+  });
+
+  it("deleteThemeAnon only drops the token on a genuine JSON not_found 404", async () => {
+    const themeId = "4f7f15d4-52d8-4e62-8f38-fb6f16d38a21";
+    const token = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde";
+    saveAnonDeleteToken(themeId, token);
+
+    const stubStatus = (status: number, json: () => Promise<unknown>) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({ ok: false, status, json }) as Response),
+      );
+
+    // HTML / proxy / misrouted 404: body is not JSON.
+    stubStatus(404, async () => {
+      throw new SyntaxError("Unexpected token '<'");
+    });
+    await expect(deleteThemeAnon(themeId, token)).rejects.toThrow("Theme delete failed: 404");
+    expect(getAnonDeleteToken(themeId)).toBe(token);
+
+    // JSON 404 that is not our API's not_found contract.
+    stubStatus(404, async () => ({ message: "Not Found" }));
+    await expect(deleteThemeAnon(themeId, token)).rejects.toThrow("Theme delete failed: 404");
+    expect(getAnonDeleteToken(themeId)).toBe(token);
+
+    stubStatus(403, async () => ({ error: "forbidden_origin" }));
+    await expect(deleteThemeAnon(themeId, token)).rejects.toThrow("Theme delete failed: 403");
+    expect(getAnonDeleteToken(themeId)).toBe(token);
+
+    stubStatus(429, async () => ({ error: "rate_limited" }));
+    await expect(deleteThemeAnon(themeId, token)).rejects.toMatchObject({
+      name: "PublishApiError",
+      code: "rate_limited",
+    });
+    expect(getAnonDeleteToken(themeId)).toBe(token);
+
+    stubStatus(500, async () => ({ error: "upstream_error" }));
+    await expect(deleteThemeAnon(themeId, token)).rejects.toThrow("Theme delete failed: 500");
+    expect(getAnonDeleteToken(themeId)).toBe(token);
+
+    stubStatus(404, async () => ({ error: "not_found" }));
+    await expect(deleteThemeAnon(themeId, token)).resolves.toBe("not_found");
+    expect(getAnonDeleteToken(themeId)).toBeNull();
+  });
+
+  it("publishThemeAnon stores the returned deleteToken and deleteThemeAnon removes it on success", async () => {
+    const token = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde";
+    const createdTheme = {
+      id: "4f7f15d4-52d8-4e62-8f38-fb6f16d38a21",
+      handle: "community",
+      name: "Midnight Pine",
+      recipe: { schema: 1, hue: 162, mood: "safe", appearance: "dark", seed: 42 },
+      parent_id: null,
+      install_count: 0,
+      like_count: 0,
+      created_at: "2026-12-18T00:00:00Z",
+    };
+    stubFetch({ theme: createdTheme, deleteToken: token }, true);
+
+    const published = await publishThemeAnon({
+      name: "Midnight Pine",
+      recipe: { schema: 1, hue: 162, mood: "safe", appearance: "dark", seed: 42 },
+    });
+    expect(published.theme.id).toBe(createdTheme.id);
+    expect(published.theme.handle).toBe("community");
+    expect(getAnonDeleteToken(createdTheme.id)).toBe(token);
+    expect(published.deleteTokenStorage).toEqual({ persisted: true, evictedCount: 0 });
+    expect(calls[0].url).toBe("/api/publish");
+
+    calls.length = 0;
+    stubFetch({ deleted: true }, true);
+    const delResult = await deleteThemeAnon(createdTheme.id, token);
+    expect(delResult).toBe("deleted");
+    expect(getAnonDeleteToken(createdTheme.id)).toBeNull();
+    expect(calls[0].url).toBe("/api/theme-delete");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          ({
+            ok: false,
+            status: 422,
+            json: async () => ({ error: "title_not_allowed" }),
+          }) as Response,
+      ),
+    );
+    await expect(
+      publishThemeAnon({
+        name: "Bad Title",
+        recipe: { schema: 1, hue: 162, mood: "safe", appearance: "dark", seed: 42 },
+      }),
+    ).rejects.toMatchObject({ name: "PublishApiError", code: "title_not_allowed" });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          ({
+            ok: false,
+            status: 409,
+            json: async () => ({ error: "handle_reserved" }),
+          }) as Response,
+      ),
+    );
+    await expect(
+      publishThemeAnon({
+        name: "Nord 2.0",
+        handle: "alice.one",
+        recipe: { schema: 1, hue: 162, mood: "safe", appearance: "dark", seed: 42 },
+      }),
+    ).rejects.toMatchObject({ name: "PublishApiError", code: "handle_reserved" });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          ({
+            ok: false,
+            status: 422,
+            json: async () => ({ error: "handle_not_allowed" }),
+          }) as Response,
+      ),
+    );
+    await expect(
+      publishThemeAnon({
+        name: "Nord 2.0",
+        handle: "admin",
+        recipe: { schema: 1, hue: 162, mood: "safe", appearance: "dark", seed: 42 },
+      }),
+    ).rejects.toMatchObject({ name: "PublishApiError", code: "handle_not_allowed" });
+
+    expect(new PublishApiError("rate_limited").code).toBe("rate_limited");
+  });
+
+  it("public theme reads ignore stale local auth tokens", async () => {
+    stubFetch([]);
+    await fetchThemes();
+    await fetchThemeById("theme-1");
+    await fetchThemesByHandle("demo-user");
+
+    expect(calls).toHaveLength(3);
+    expect(calls[0].url).toContain("/rest/v1/rpc/feed_ranked");
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].body).toEqual({
+      feed_sort: "Recent",
+      result_limit: 61,
+      cursor_score: null,
+      cursor_created_at: null,
+      cursor_id: null,
+      mood_filter: null,
+      hue_min: null,
+      hue_max: null,
+      hue_wrap: false,
+      search_query: null,
+    });
+    expect(calls[1].url).toContain("/rest/v1/rpc/theme_detail");
+    expect(calls[1].method).toBe("POST");
+    expect(calls[1].body).toEqual({ theme: "theme-1" });
+    expect(calls[2].url).toContain("/rest/v1/rpc/themes_by_handle");
+    expect(calls[2].method).toBe("POST");
+    expect(calls[2].body).toEqual({ profile_handle: "demo-user", result_limit: 120 });
+    for (const call of calls) {
+      expect(call.headers.Authorization).not.toBe("Bearer test-jwt");
+      expect(call.headers.Authorization).toBe("Bearer test-anon-key");
+    }
+  });
+
+  it("cancels an in-flight read when the user changes the feed filter", async () => {
+    const request = new AbortController();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () => reject(init.signal?.reason), {
+              once: true,
+            });
+          }),
+      ),
+    );
+    const old = fetchThemePage({ filters: { query: "ice" }, signal: request.signal });
+    request.abort();
+    await expect(old).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("fetchThemePage sends cursor filters and returns the next cursor", async () => {
+    stubFetch([
+      {
+        id: "theme-a",
+        handle: "one",
+        name: "Carbon One",
+        recipe: { schema: 1, name: "Carbon One", hue: 220, mood: "bold", seed: 1 },
+        parent_id: null,
+        install_count: 7,
+        like_count: 11,
+        created_at: "2026-05-31T01:00:00.000Z",
+        rank_score: 91,
+      },
+      {
+        id: "theme-b",
+        handle: "two",
+        name: "Carbon Two",
+        recipe: { schema: 1, name: "Carbon Two", hue: 240, mood: "bold", seed: 2 },
+        parent_id: null,
+        install_count: 5,
+        like_count: 10,
+        created_at: "2026-05-31T00:30:00.000Z",
+        rank_score: 88,
+      },
+      {
+        id: "theme-c",
+        handle: "three",
+        name: "Carbon Three",
+        recipe: { schema: 1, name: "Carbon Three", hue: 260, mood: "bold", seed: 3 },
+        parent_id: null,
+        install_count: 3,
+        like_count: 9,
+        created_at: "2026-05-31T00:00:00.000Z",
+        rank_score: 70,
+      },
+    ]);
+
+    const page = await fetchThemePage({
+      sort: "Trending",
+      limit: 2,
+      cursor: {
+        rankScore: 100,
+        createdAt: "2026-05-31T02:00:00.000Z",
+        id: "cursor-id",
+      },
+      filters: { mood: "bold", hueMin: 321, hueMax: 70, hueWrap: true, query: "Carbon" },
+    });
+
+    expect(calls[0].body).toEqual({
+      feed_sort: "Trending",
+      result_limit: 3,
+      cursor_score: 100,
+      cursor_created_at: "2026-05-31T02:00:00.000Z",
+      cursor_id: "cursor-id",
+      mood_filter: "bold",
+      hue_min: 321,
+      hue_max: 70,
+      hue_wrap: true,
+      search_query: "Carbon",
+    });
+    expect(page.items).toHaveLength(2);
+    expect(page.hasMore).toBe(true);
+    expect(page.nextCursor).toEqual({
+      rankScore: 88,
+      createdAt: "2026-05-31T00:30:00.000Z",
+      id: "theme-b",
+    });
+  });
+
+  it("fetchThemePage normalizes leading @ handle queries before calling feed_ranked", async () => {
+    stubFetch([]);
+    await fetchThemePage({
+      sort: "Recent",
+      limit: 10,
+      filters: { query: "@violet.river" },
+    });
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toContain("/rest/v1/rpc/feed_ranked");
+    expect(calls[0].body).toMatchObject({
+      search_query: "violet.river",
+    });
+  });
+
+  it("normalizes malformed feed recipe rows before UI consumption", async () => {
+    stubFetch([
+      {
+        id: "theme-bad",
+        handle: "bad",
+        name: "Bad Row",
+        recipe: { schema: 1, hue: 721, mood: "weird", seed: "oops" },
+        parent_id: null,
+        install_count: 0,
+        like_count: 0,
+        created_at: "2026-05-31T00:00:00.000Z",
+        rank_score: "5",
+      },
+    ]);
+
+    const page = await fetchThemePage({ sort: "Recent", limit: 1 });
+
+    expect(page.items[0].recipe).toMatchObject({
+      schema: 1,
+      id: "theme-bad",
+      name: "Bad Row",
+      hue: 1,
+      mood: "safe",
+    });
+    expect(page.items[0].rank_score).toBe(5);
+  });
+
+  it("publishTheme uses the backend-owned publish RPC", async () => {
+    stubFetch([
+      {
+        id: "theme-new",
+        handle: "server.handle",
+        name: "Published",
+        recipe: {
+          schema: 1,
+          name: "Published",
+          hue: 156,
+          mood: "safe",
+          seed: 10,
+          overrides: { keyword: "#f8fafc" },
+        },
+        parent_id: null,
+        install_count: 0,
+        like_count: 0,
+        created_at: "2026-05-31T00:00:00.000Z",
+      },
+    ]);
+
+    await publishTheme({
+      handle: "client-ignored",
+      name: "Published",
+      recipe: {
+        schema: 1,
+        name: "Published",
+        hue: 156,
+        mood: "safe",
+        appearance: "dark",
+        seed: 10,
+        overrides: { keyword: "#f8fafc" },
+      },
+      parentId: null,
+    });
+
+    expect(calls[0].url).toContain("/rest/v1/rpc/publish_theme");
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].body).toEqual({
+      theme_name: "Published",
+      theme_recipe: {
+        schema: 1,
+        parentId: null,
+        name: "Published",
+        hue: 156,
+        mood: "safe",
+        appearance: "dark",
+        seed: 10,
+        overrides: { keyword: "#f8fafc" },
+      },
+      parent: null,
+    });
+    expect(calls[0].headers.Authorization).toBe("Bearer test-jwt");
+  });
+
+  it("does not silently use legacy reads when the unfiltered feed RPC fails", async () => {
+    stubFetch([], false);
+
+    await expect(fetchThemes("Trending")).rejects.toThrow("feed_ranked first page failed");
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toContain("/rest/v1/rpc/feed_ranked");
+  });
+
+  it("does not silently use legacy reads when filtered feed RPC is unavailable", async () => {
+    stubFetch([], false);
+
+    await expect(fetchThemePage({ filters: { mood: "bold" } })).rejects.toThrow(
+      "feed_ranked filtered first page failed",
+    );
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toContain("/rest/v1/rpc/feed_ranked");
+  });
+
+  it("publishTheme clears a stale JWT on 401 and rejects empty publish rows", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) }) as Response),
+    );
+
+    await expect(
+      publishTheme({
+        handle: "",
+        name: "Expired",
+        recipe: {
+          schema: 1,
+          name: "Expired",
+          hue: 210,
+          mood: "safe",
+          appearance: "dark",
+          seed: 7,
+        },
+      }),
+    ).rejects.toThrow("Supabase publish failed: 401");
+    expect(localStorage.getItem("huefy.sb.access_token")).toBeNull();
+
+    localStorage.setItem("huefy.sb.access_token", "fresh-jwt");
+    stubFetch([]);
+    await expect(
+      publishTheme({
+        handle: "",
+        name: "Empty",
+        recipe: {
+          schema: 1,
+          name: "Empty",
+          hue: 210,
+          mood: "safe",
+          appearance: "dark",
+          seed: 7,
+        },
+      }),
+    ).rejects.toThrow("Supabase publish returned no row");
+  });
+
+  it("fetchMyLikedThemeIds clears a stale JWT on 401", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) }) as Response),
+    );
+
+    await expect(fetchMyLikedThemeIds()).rejects.toThrow("Supabase likes fetch failed: 401");
+    expect(localStorage.getItem("huefy.sb.access_token")).toBeNull();
+  });
+
+  it("incrementInstall swallows network errors as fire-and-forget", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+
+    await expect(incrementInstall("theme-offline")).resolves.toBeUndefined();
+  });
+
+  it("rejects malformed non-array JSON payloads from RPC endpoints", async () => {
+    stubFetch({ unexpected: true });
+
+    await expect(fetchThemePage({ sort: "Recent", limit: 5 })).rejects.toThrow(
+      "Supabase feed_ranked returned invalid payload",
+    );
+    await expect(fetchThemeById("theme-1")).rejects.toThrow(
+      "Supabase theme_detail returned invalid payload",
+    );
+    await expect(fetchThemesByHandle("author")).rejects.toThrow(
+      "Supabase themes_by_handle returned invalid payload",
+    );
+  });
+
+  it("demo/local mode (!supabaseConfigured) keeps likes local and never calls /api/like", async () => {
+    vi.resetModules();
+    vi.doMock("../../../src/shared/infra/supabaseConfig", () => ({
+      SUPABASE_URL: undefined,
+      SUPABASE_ANON_KEY: undefined,
+      supabaseConfigured: false,
+    }));
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    try {
+      const demoFeed = await import("../../../src/shared/infra/supabaseFeed");
+      expect(demoFeed.supabaseConfigured).toBe(false);
+      await expect(demoFeed.likeTheme("theme-demo")).resolves.toBeUndefined();
+      await expect(demoFeed.unlikeTheme("theme-demo")).resolves.toBeUndefined();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.doUnmock("../../../src/shared/infra/supabaseConfig");
+      vi.resetModules();
+    }
+  });
+});

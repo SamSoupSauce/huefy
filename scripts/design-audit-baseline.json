@@ -1,0 +1,13 @@
+{
+  "_comment": "Huefy design-system audit gate baseline. Enforces 0 non-allowlisted native controls, raw colors, inline styles, decorative gradients, and token debt.",
+  "nativeControlsNonAllowlisted": 0,
+  "nativeControlsNonAllowlistedFiles": 0,
+  "rawColorNonAllowlisted": 0,
+  "inlineStyleNonAllowlisted": 0,
+  "decorativeGradientsNonAllowlisted": 0,
+  "missingDesignSystemTokens": 0,
+  "sharedUiDirectImports": 24,
+  "radiusNonToken": 0,
+  "spacingNonToken": 0,
+  "directSurfacePatterns": 0
+}

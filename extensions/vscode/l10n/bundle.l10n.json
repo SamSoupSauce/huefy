@@ -1,0 +1,22 @@
+{
+  "Huefy Live Apply": "Huefy Live Apply",
+  "Huefy: nothing to revert.": "Huefy: nothing to revert.",
+  "Huefy: reverted.": "Huefy: reverted.",
+  "Huefy: iTerm2 auto-apply skipped ({0})": "Huefy: iTerm2 auto-apply skipped ({0})",
+  "Huefy: unsupported or malformed deeplink.": "Huefy: unsupported or malformed deeplink.",
+  "Huefy apply failed: {0}": "Huefy apply failed: {0}",
+  "Recover changes": "Recover changes",
+  "Discard pending": "Discard pending",
+  "Open pending copy": "Open pending copy",
+  "Huefy has unsaved draft changes.": "Huefy has unsaved draft changes.",
+  "This cached edit is older than the saved draft. Recovering it may replace newer changes to the same fields.": "This cached edit is older than the saved draft. Recovering it may replace newer changes to the same fields.",
+  "All 10 variant slots are full. Open the pending copy to save it separately.": "All 10 variant slots are full. Open the pending copy to save it separately.",
+  "Another window changed the same fields. Recovering uses your pending values here:": "Another window changed the same fields. Recovering uses your pending values here:",
+  "Huefy could not finalize draft recovery. Reopen the panel to retry.": "Huefy could not finalize draft recovery. Reopen the panel to retry.",
+  "Huefy typography applied.": "Huefy typography applied.",
+  "Huefy typography apply failed: {0}": "Huefy typography apply failed: {0}",
+  "Huefy live apply skipped ({0})": "Huefy live apply skipped ({0})",
+  "Huefy revert failed: {0}": "Huefy revert failed: {0}",
+  "Huefy could not back up the latest edits. Keep the panel open and retry saving.": "Huefy could not back up the latest edits. Keep the panel open and retry saving.",
+  "Huefy retained an unreadable recovery file and opened the saved draft.": "Huefy retained an unreadable recovery file and opened the saved draft."
+}

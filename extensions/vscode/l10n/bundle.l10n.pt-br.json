@@ -1,0 +1,22 @@
+{
+  "Huefy Live Apply": "Huefy: aplicação em tempo real",
+  "Huefy: nothing to revert.": "Huefy: nada para reverter.",
+  "Huefy: reverted.": "Huefy: tema anterior restaurado.",
+  "Huefy: iTerm2 auto-apply skipped ({0})": "Huefy: aplicação automática no iTerm2 ignorada ({0}).",
+  "Huefy: unsupported or malformed deeplink.": "Huefy: link inválido ou incompatível.",
+  "Huefy apply failed: {0}": "Falha ao aplicar tema do Huefy: {0}",
+  "Recover changes": "Recuperar alterações",
+  "Discard pending": "Descartar pendentes",
+  "Open pending copy": "Abrir cópia pendente",
+  "Huefy has unsaved draft changes.": "O rascunho do Huefy tem alterações não salvas.",
+  "This cached edit is older than the saved draft. Recovering it may replace newer changes to the same fields.": "Esta edição em cache é mais antiga que o rascunho salvo. Recuperá-la pode substituir alterações mais recentes nos mesmos campos.",
+  "All 10 variant slots are full. Open the pending copy to save it separately.": "Todos os 10 espaços de variante estão ocupados. Abra a cópia pendente para salvá-la separadamente.",
+  "Another window changed the same fields. Recovering uses your pending values here:": "Outra janela alterou os mesmos campos. A recuperação usa seus valores pendentes nestes campos:",
+  "Huefy could not finalize draft recovery. Reopen the panel to retry.": "O Huefy não conseguiu concluir a recuperação do rascunho. Reabra o painel para tentar novamente.",
+  "Huefy typography applied.": "Huefy: configuração de fonte aplicada.",
+  "Huefy typography apply failed: {0}": "Huefy: falha ao aplicar configuração de fonte: {0}",
+  "Huefy live apply skipped ({0})": "Aplicação em tempo real do Huefy ignorada ({0}).",
+  "Huefy revert failed: {0}": "Falha ao reverter tema do Huefy: {0}",
+  "Huefy could not back up the latest edits. Keep the panel open and retry saving.": "Não foi possível fazer backup das edições mais recentes. Mantenha o painel aberto e tente salvar novamente.",
+  "Huefy retained an unreadable recovery file and opened the saved draft.": "O Huefy manteve um arquivo de recuperação ilegível e abriu o rascunho salvo."
+}

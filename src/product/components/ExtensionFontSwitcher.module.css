@@ -1,0 +1,198 @@
+.root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 32px;
+}
+
+.trigger {
+  min-width: 32px;
+  height: 24px;
+  min-height: 24px;
+  padding: var(--cb-pad-pill-xs);
+  border-radius: var(--cb-radius-xs);
+  border: 0;
+  background: transparent;
+  color: var(--huefy-preview-metadata);
+  font-family: var(--cb-font-mono);
+  font-size: var(--cb-text-11);
+  font-weight: 500;
+  gap: var(--cb-space-1);
+  max-width: 156px;
+}
+
+.trigger:hover:not(:disabled),
+.triggerOpen {
+  background: var(--cb-control-hover);
+  color: var(--huefy-preview-fg);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--cb-focus-ring);
+  outline-offset: 1px;
+}
+
+.triggerText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compactGlyph {
+  display: none;
+}
+
+.chevron {
+  flex: 0 0 auto;
+  opacity: 0.72;
+  transition: transform 0.14s ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.menu {
+  position: fixed;
+  top: var(--ext-font-menu-top, auto);
+  bottom: var(--ext-font-menu-bottom, auto);
+  left: var(--ext-font-menu-left, 8px);
+  z-index: 80;
+  width: var(--ext-font-menu-width, 248px);
+  max-width: calc(100vw - 16px);
+  max-height: var(--ext-font-menu-max-height, calc(100vh - 16px));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--cb-radius-md);
+  border: 1px solid var(--cb-border-default);
+  background: var(--cb-picker-surface);
+  backdrop-filter: var(--cb-picker-blur);
+  -webkit-backdrop-filter: var(--cb-picker-blur);
+  box-shadow: var(--cb-picker-shadow);
+  overflow: hidden;
+}
+
+.searchWrap {
+  flex: 0 0 auto;
+  padding: var(--cb-space-1-5);
+  border-bottom: 1px solid var(--cb-divider);
+}
+
+.searchInput {
+  height: 28px;
+  min-height: 28px;
+  font-size: var(--cb-text-12);
+}
+
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cb-scrollbar-thumb) transparent;
+  padding: var(--cb-space-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--cb-space-half);
+}
+
+.option {
+  width: 100%;
+  height: 28px;
+  min-height: 28px;
+  flex: 0 0 auto;
+  padding: var(--cb-pad-pill-xs);
+  justify-content: flex-start;
+  border-radius: var(--cb-radius-xs);
+  border: 0;
+  background: transparent;
+  color: var(--cb-text-secondary);
+  font-family: var(--cb-font-mono);
+  font-size: var(--cb-text-12);
+  font-weight: 500;
+  gap: var(--cb-space-1-5);
+}
+
+.option:hover:not(:disabled) {
+  background: var(--cb-control-hover);
+  color: var(--cb-text-strong);
+}
+
+.optionActive {
+  background: var(--cb-control-active);
+  color: var(--cb-text-strong);
+}
+
+.optionLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cb-space-1-5);
+  min-width: 0;
+  width: 100%;
+}
+
+.checkSlot {
+  width: 12px;
+  height: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--cb-text-strong);
+}
+
+.optionName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.emptyState {
+  padding: var(--cb-space-3-5) var(--cb-space-2-5);
+  color: var(--cb-muted-readable);
+  font-family: var(--cb-font-sans);
+  font-size: var(--cb-text-12);
+  text-align: center;
+}
+
+.footer {
+  flex: 0 0 auto;
+  padding: var(--cb-space-1);
+  border-top: 1px solid var(--cb-divider);
+  background: var(--cb-picker-footer-bg);
+}
+
+.restoreBtn {
+  width: 100%;
+  height: 28px;
+  min-height: 28px;
+  justify-content: center;
+  border-radius: var(--cb-radius-xs);
+  font-size: var(--cb-text-12);
+  color: var(--cb-text-secondary);
+}
+
+.restoreBtn:hover:not(:disabled) {
+  background: var(--cb-control-hover);
+  color: var(--cb-text-strong);
+}
+
+@media (max-width: 640px) {
+  .trigger {
+    max-width: 112px;
+  }
+}
+
+/* Metadata returns above 520px; use the compact control until both groups fit. */
+@media (max-width: 340px), (min-width: 521px) and (max-width: 640px) {
+  .triggerText {
+    display: none;
+  }
+
+  .compactGlyph {
+    display: inline;
+  }
+}

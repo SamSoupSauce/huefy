@@ -1,0 +1,35 @@
+.strip {
+  display: flex;
+  gap: calc(var(--cb-space-half) / 2);
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--strip-radius);
+  background: var(--cb-border-subtle);
+  box-shadow: 0 8px 18px var(--cb-layer-black-shadow-soft);
+}
+
+.swatch {
+  flex: 1 1 0;
+  min-width: var(--swatch-min);
+  height: var(--strip-height);
+  box-shadow: none;
+}
+
+.sm {
+  --strip-height: 16px;
+  --strip-radius: 5px;
+  --swatch-min: 8px;
+}
+
+.md {
+  --strip-height: 22px;
+  --strip-radius: 7px;
+  --swatch-min: 12px;
+}
+
+.lg {
+  --strip-height: 32px;
+  --strip-radius: 8px;
+  --swatch-min: 16px;
+}

@@ -1,0 +1,179 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      include_macos:
+        description: "Also run the matrix on macos-latest"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  matrix:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.include_macos && '["ubuntu-24.04","windows-latest","macos-latest"]' || '["ubuntu-24.04","windows-latest"]') }}
+    env:
+      CI: "true"
+      PYTHONUTF8: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      MSYS_NO_PATHCONV: "1"
+      MSYS2_ARG_CONV_EXCL: "*"
+      HUEFY_CI_OUT: ${{ github.workspace }}/output/ci
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            extensions/vscode/package-lock.json
+
+      - name: Setup Python (strict TOML/plist/XML parsers)
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install extension dependencies
+        run: npm --prefix extensions/vscode ci
+
+      - name: Import cycles
+        run: npm run check:cycles
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Design system audit gate
+        run: npm run design:audit:gate
+
+      - name: Unit tests (Vitest)
+        run: npm run test
+
+      - name: Coverage (Ubuntu)
+        if: runner.os == 'Linux'
+        run: npm run test:coverage
+
+      - name: Web build
+        run: npm run build
+
+      - name: CLI build
+        run: npm run cli:build
+
+      - name: Extension compile
+        run: npm run extension:compile
+
+      - name: Sync extension webview dist
+        run: node ./scripts/sync-extension-webview-dist.mjs
+
+      - name: Audit and package VSIX (pinned local vsce) and record CI candidate manifest
+        id: package_vsix
+        run: node ./scripts/release/build-ci-candidate.mjs
+
+      - name: Verify packaged VSIX locales
+        run: |
+          PYTHON_BIN="python3"
+          if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
+            PYTHON_BIN="python"
+          fi
+          "$PYTHON_BIN" ./scripts/release/verify-vsix-locales.py "$HUEFY_CI_OUT/huefy-${{ runner.os }}.vsix"
+          "$PYTHON_BIN" ./scripts/release/test-vsix-locale-gate.py "$HUEFY_CI_OUT/huefy-${{ runner.os }}.vsix"
+
+      - name: Report dist & VSIX size budget (Ubuntu)
+        if: runner.os == 'Linux'
+        run: node ./scripts/report-dist-size.mjs --require-vsix --vsix "$HUEFY_CI_OUT/huefy-${{ runner.os }}.vsix"
+
+      - name: Open VSX preflight
+        run: node ./scripts/ovsx-preflight.mjs
+
+      - name: Install Playwright browsers (Chromium + WebKit)
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Install Ghostty native validator (macOS)
+        if: runner.os == 'macOS'
+        run: brew install --cask ghostty
+
+      - name: Export contracts (Web + CLI + strict parsers)
+        run: node ./scripts/qa/run-export-contracts.mjs --output-dir "$HUEFY_CI_OUT/qa"
+
+      - name: Platform checks (paths, CRLF, Windows Terminal official schema, atomic rename, direct-entry scripts)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/huefy-ajv" --no-save --no-audit --no-fund ajv@8.17.1 ajv-formats@3.0.1
+          node ./scripts/qa/run-platform-checks.mjs \
+            --output-dir "$HUEFY_CI_OUT/platform" \
+            --ajv-dir "$RUNNER_TEMP/huefy-ajv/node_modules" \
+            --require-wt-schema
+
+      - name: Playwright E2E + Visual Suite (Chromium desktop + WebKit mobile — required, gated counts)
+        env:
+          HUEFY_PLAYWRIGHT_SKIP_BUILD: "1"
+        run: node ./scripts/qa/run-playwright-gated.mjs --summary-out "$HUEFY_CI_OUT/playwright-summary-${{ runner.os }}.json"
+
+      - name: Publish, deletion, likes and search (mocked backend)
+        run: npm run test:feed -- --summary-out "$HUEFY_CI_OUT/playwright-feed-${{ runner.os }}.json"
+
+      - name: VS Code extension integration tests
+        working-directory: extensions/vscode
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a node ./test/runTest.mjs
+          else
+            node ./test/runTest.mjs
+          fi
+
+      - name: VS Code isolated two-process recovery test (path with spaces)
+        working-directory: extensions/vscode
+        env:
+          HUEFY_QA_ROOT: ${{ runner.temp }}/huefy isolated qa
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a node ./test/runIsolatedTest.mjs
+          else
+            node ./test/runIsolatedTest.mjs
+          fi
+          mkdir -p "$HUEFY_CI_OUT"
+          cp "$HUEFY_QA_ROOT/receipt.json" "$HUEFY_CI_OUT/isolated-recovery-receipt-${{ runner.os }}.json"
+
+      - name: Upload CI artifacts
+        if: always() && steps.package_vsix.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: huefy-ci-${{ runner.os }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            output/ci/
+            output/playwright/report/
+            output/playwright/results/
+            output/playwright/feed-results/

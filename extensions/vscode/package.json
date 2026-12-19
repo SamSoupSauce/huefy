@@ -1,0 +1,114 @@
+{
+  "name": "huefy",
+  "displayName": "Huefy",
+  "description": "%ext.description%",
+  "version": "0.1.0",
+  "publisher": "huefy",
+  "license": "MIT",
+  "icon": "icon.png",
+  "keywords": [
+    "huefy",
+    "theme",
+    "themes",
+    "oklch",
+    "color",
+    "palette"
+  ],
+  "galleryBanner": {
+    "color": "#121418",
+    "theme": "dark"
+  },
+  "homepage": "https://huefy.tech",
+  "bugs": {
+    "url": "https://github.com/hanityx/huefy/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hanityx/huefy.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": {
+      "supported": true
+    }
+  },
+  "categories": [
+    "Themes",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onUri",
+    "onCommand:huefy.openPanel",
+    "onCommand:huefy.openFocusPanel",
+    "onCommand:huefy.revertAppliedTheme"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "themes": [
+      {
+        "label": "Huefy",
+        "uiTheme": "vs-dark",
+        "path": "./themes/huefy-active-color-theme.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "huefy.openPanel",
+        "title": "%command.studio%"
+      },
+      {
+        "command": "huefy.openFocusPanel",
+        "title": "%command.focus%"
+      },
+      {
+        "command": "huefy.revertAppliedTheme",
+        "title": "%command.revert%"
+      }
+    ],
+    "configuration": {
+      "title": "Huefy",
+      "properties": {
+        "huefy.applyIterm2OnApply": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.iterm%"
+        },
+        "huefy.applyMode": {
+          "type": "string",
+          "enum": [
+            "overlay",
+            "slot"
+          ],
+          "enumDescriptions": [
+            "%config.overlay%",
+            "%config.slot%"
+          ],
+          "default": "overlay",
+          "description": "%config.mode%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('out',{recursive:true,force:true})\"",
+    "compile": "npm run clean && tsc -p .",
+    "watch": "tsc -p . -w"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.20.8",
+    "@types/vscode": "^1.90.0",
+    "mocha": "^12.0.3",
+    "typescript": "~7.0.2"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1"
+  },
+  "l10n": "./l10n"
+}

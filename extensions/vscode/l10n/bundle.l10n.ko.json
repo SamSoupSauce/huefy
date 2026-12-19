@@ -1,0 +1,22 @@
+{
+  "Huefy Live Apply": "Huefy 실시간 적용",
+  "Huefy: nothing to revert.": "Huefy: 되돌릴 변경 사항이 없습니다.",
+  "Huefy: reverted.": "Huefy: 이전 테마로 되돌렸어요.",
+  "Huefy: iTerm2 auto-apply skipped ({0})": "Huefy: iTerm2에 자동 적용하지 못했어요. ({0})",
+  "Huefy: unsupported or malformed deeplink.": "Huefy: 지원하지 않거나 잘못된 링크예요.",
+  "Huefy apply failed: {0}": "Huefy 테마를 적용하지 못했어요: {0}",
+  "Recover changes": "내 변경 복구",
+  "Discard pending": "미저장 변경 버리기",
+  "Open pending copy": "미저장 사본 열기",
+  "Huefy has unsaved draft changes.": "Huefy 초안에 저장하지 못한 변경이 있어요.",
+  "This cached edit is older than the saved draft. Recovering it may replace newer changes to the same fields.": "저장된 초안보다 오래된 편집 기록이에요. 복구하면 같은 항목의 최신 값이 바뀔 수 있으니 복구 전에 확인하세요.",
+  "All 10 variant slots are full. Open the pending copy to save it separately.": "저장된 버전 10개가 꽉 찼어요. 미저장 사본을 열어 따로 보관하세요.",
+  "Another window changed the same fields. Recovering uses your pending values here:": "다른 창에서 같은 항목을 변경했어요. 복구하면 아래 항목에 내 변경을 사용해요.",
+  "Huefy could not finalize draft recovery. Reopen the panel to retry.": "Huefy: 초안 복구를 마치지 못했어요. 패널을 다시 열어 시도해 주세요.",
+  "Huefy typography applied.": "Huefy: 글꼴 설정을 적용했어요.",
+  "Huefy typography apply failed: {0}": "Huefy: 글꼴 설정을 적용하지 못했어요. {0}",
+  "Huefy live apply skipped ({0})": "Huefy 실시간 적용을 건너뛰었어요. ({0})",
+  "Huefy revert failed: {0}": "원래 테마로 되돌리지 못했어요: {0}",
+  "Huefy could not back up the latest edits. Keep the panel open and retry saving.": "최신 변경 사항을 백업하지 못했어요. 패널을 열어 둔 채로 다시 저장해 주세요.",
+  "Huefy retained an unreadable recovery file and opened the saved draft.": "읽을 수 없는 복구 파일은 보관하고 저장된 초안을 열었어요."
+}

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://huefy.tech/sitemap.xml
+Sitemap: https://huefy.tech/sitemap-themes.xml

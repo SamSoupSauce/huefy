@@ -1,0 +1,49 @@
+.frame {
+  position: relative;
+}
+
+.host {
+  position: absolute;
+  inset: 0;
+}
+
+.hostLoading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fallback {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: var(--cb-space-4);
+  background: var(--shell-bg, var(--cb-page-bg));
+  color: var(--shell-fg, var(--cb-text));
+  font-family: var(--cb-font-mono);
+  font-size: var(--cb-text-13);
+}
+
+.status {
+  margin: 0 0 var(--cb-space-4);
+  font-family: var(--cb-font-sans);
+  font-weight: 600;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.code {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

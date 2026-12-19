@@ -1,0 +1,202 @@
+.shell {
+  --shell-bg: #121418;
+  --shell-fg: #dde1e7;
+  --shell-muted: #787e88;
+  --shell-accent: #8ab4f8;
+  --shell-error: #ff7a85;
+  --shell-string: #5fd4d0;
+  --shell-number: #b5e28a;
+  --shell-selection: rgba(138, 180, 248, 0.22);
+  --shell-border: var(--cb-border-subtle);
+  --shell-tabsheader-bg: var(--cb-stage-tabbar-bg);
+  --shell-tab-active-bg: var(--shell-bg);
+  --shell-tab-active-fg: var(--shell-fg);
+  --shell-tab-inactive-bg: transparent;
+  --shell-tab-inactive-fg: var(--shell-muted);
+  --shell-font-family: var(--cb-font-mono);
+  --shell-font-size: 13px;
+  --shell-line-height: 1.6;
+  --shell-ligatures: "calt" 1, "liga" 1;
+
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--shell-bg);
+  border: 0;
+  border-radius: var(--cb-radius-stage);
+  overflow: hidden;
+  box-shadow: var(--cb-stage-shadow);
+  position: relative;
+  font-family: var(--shell-font-family);
+  font-feature-settings: var(--shell-ligatures);
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cb-space-2);
+  height: 38px;
+  flex: 0 0 38px;
+  background: var(--shell-tabsheader-bg);
+  padding-inline: var(--cb-space-0) var(--cb-space-3-5);
+  overflow: visible;
+  position: relative;
+  z-index: 4;
+}
+
+.tabGroup {
+  display: inline-flex;
+  align-items: stretch;
+  height: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tabControls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cb-space-2-5);
+  flex: 0 0 auto;
+}
+
+.metaDivider {
+  width: 1px;
+  height: 12px;
+  background: var(--shell-border);
+  flex: 0 0 auto;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cb-space-1-5);
+  height: 100%;
+  min-height: 100%;
+  padding-inline: var(--cb-space-4-5);
+  padding-block: 0;
+  border-radius: 0;
+  --button-radius: 0;
+  --button-bg: var(--shell-tab-inactive-bg);
+  --button-bg-hover: var(--cb-control-subtle);
+  --button-fg: var(--shell-tab-inactive-fg);
+  --button-fg-hover: var(--shell-tab-active-fg);
+  font-family: var(--cb-font-mono);
+  font-size: var(--cb-text-12);
+  color: var(--shell-tab-inactive-fg);
+  background: var(--shell-tab-inactive-bg);
+  white-space: nowrap;
+}
+
+.tabInteractive {
+  cursor: pointer;
+}
+
+.tabInteractive:focus-visible {
+  outline: 2px solid var(--cb-focus-ring);
+  outline-offset: -2px;
+}
+
+.tabDivider {
+  width: 1px;
+  height: 14px;
+  align-self: center;
+  background: var(--shell-border);
+  flex: 0 0 auto;
+}
+
+.tabTerminal {
+  padding-inline: var(--cb-space-3-5);
+}
+
+.terminalGlyph {
+  flex: 0 0 auto;
+  opacity: 0.85;
+}
+
+.tabActive {
+  --button-bg: var(--shell-tab-active-bg);
+  --button-bg-hover: var(--shell-tab-active-bg);
+  --button-fg: var(--shell-tab-active-fg);
+  --button-fg-hover: var(--shell-tab-active-fg);
+  color: var(--shell-tab-active-fg);
+  background: var(--shell-tab-active-bg);
+  font-weight: 500;
+}
+
+.langMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cb-space-3);
+  font-family: var(--cb-font-mono);
+  font-size: var(--cb-text-11);
+  color: var(--shell-muted);
+  white-space: nowrap;
+}
+
+.langLabel,
+.langSpec {
+  white-space: nowrap;
+}
+
+.editorSlot {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--shell-bg);
+}
+
+.editorInner,
+.terminalPanel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.viewHidden {
+  display: none;
+}
+
+.editorInner :global([data-preview-engine="monaco"]) {
+  flex: 1 1 auto;
+  min-height: 430px;
+  height: 100%;
+}
+
+@media (max-width: 760px) {
+  .langMeta {
+    display: none;
+  }
+
+  .tabSecondary {
+    display: none;
+  }
+
+  .editorInner :global([data-preview-engine="monaco"]) {
+    min-height: 360px;
+  }
+}
+
+@media (max-width: 520px) {
+  .tab:not(.tabActive):not(.tabInteractive) {
+    display: none;
+  }
+
+  .tab {
+    padding-inline: var(--cb-space-2-5);
+    font-size: var(--cb-text-11);
+  }
+
+  .tabTerminal {
+    padding-inline: var(--cb-space-2-5);
+  }
+
+  .tabs {
+    padding-inline: var(--cb-space-0) var(--cb-space-2);
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "Huefy Live Apply": "Huefy ライブ適用",
+  "Huefy: nothing to revert.": "Huefy：元に戻す変更はありません。",
+  "Huefy: reverted.": "Huefy：元のテーマに戻しました。",
+  "Huefy: iTerm2 auto-apply skipped ({0})": "Huefy：iTerm2 への自動適用をスキップしました（{0}）。",
+  "Huefy: unsupported or malformed deeplink.": "Huefy：リンクの形式が正しくないか、サポートされていません。",
+  "Huefy apply failed: {0}": "Huefy のテーマを適用できませんでした: {0}",
+  "Recover changes": "変更を復元",
+  "Discard pending": "未保存の変更を破棄",
+  "Open pending copy": "未保存のコピーを開く",
+  "Huefy has unsaved draft changes.": "Huefy の下書きに未保存の変更があります。",
+  "This cached edit is older than the saved draft. Recovering it may replace newer changes to the same fields.": "この編集内容は保存済みの下書きよりも古いため、復元すると同じ項目への新しい変更を上書きする場合があります。",
+  "All 10 variant slots are full. Open the pending copy to save it separately.": "配色を保存できる 10 枠がすべて埋まっています。未保存のコピーを開いて別途保存できます。",
+  "Another window changed the same fields. Recovering uses your pending values here:": "別のウィンドウで同じ項目が変更されています。復元すると、以下の項目に未保存の値を使用します。",
+  "Huefy could not finalize draft recovery. Reopen the panel to retry.": "Huefy：下書きの復元が完了しませんでした。パネルを開き直して再試行してください。",
+  "Huefy typography applied.": "Huefy：フォント設定を適用しました。",
+  "Huefy typography apply failed: {0}": "Huefy：フォント設定を適用できませんでした。{0}",
+  "Huefy live apply skipped ({0})": "Huefy のライブ適用をスキップしました（{0}）",
+  "Huefy revert failed: {0}": "元のテーマに戻せませんでした: {0}",
+  "Huefy could not back up the latest edits. Keep the panel open and retry saving.": "直前の変更をバックアップできませんでした。パネルを開いたまま、もう一度保存してください。",
+  "Huefy retained an unreadable recovery file and opened the saved draft.": "読み取れなかった復元ファイルは保持し、保存済みの下書きを開きました。"
+}

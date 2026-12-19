@@ -1,0 +1,10 @@
+{
+  "ext.description": "Ajuste e aplique temas de editor OKLCH no VS Code sem alterar suas fontes.",
+  "command.focus": "Huefy: Abrir painel de foco",
+  "command.studio": "Huefy: Abrir estúdio ao vivo",
+  "command.revert": "Huefy: Reverter tema aplicado",
+  "config.iterm": "Também enviar cores do terminal para a sessão atual do iTerm2.",
+  "config.mode": "Escolha como o Huefy aplica as cores do tema.",
+  "config.overlay": "Aplicar por cima do tema atual.",
+  "config.slot": "Usar o tema Huefy incluído na extensão."
+}
