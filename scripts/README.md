@@ -20,9 +20,19 @@ npm run test:feed
 npm run test:visual
 ```
 
-`npm run test:feed` builds a separate preview on port 4175. Playwright mocks the gallery, publish, like, and delete requests. CI runs both browser suites.
+`npm run test:feed` uses a preview on port 4175 and mocks gallery requests, including publishing, likes, and deletion. It doesn’t need a backend.
 
-`npm run test:api` reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from your shell. Run write checks on a disposable project with `HUEFY_SUPABASE_LIVE_WRITE_SMOKE=1`. The signed-in like test also needs `HUEFY_SUPABASE_ACCESS_TOKEN`.
+For API tests, see [local backend setup](../docs/ARCHITECTURE.md#run-locally). `npm run test:api` reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from your shell. Write tests require a disposable project and `HUEFY_SUPABASE_LIVE_WRITE_SMOKE=1`. The signed-in like test also needs `HUEFY_SUPABASE_ACCESS_TOKEN`.
+
+## Test the VS Code extension
+
+To test a fresh install, use the VSIX from `npm run extension:package`:
+
+```sh
+node extensions/vscode/test/runInstalledTest.mjs path/to/huefy.vsix
+```
+
+The test opens VS Code with a temporary profile. To test an upgrade, set `HUEFY_UPGRADE_FROM` to the path of the previous VSIX.
 
 ## Exports
 

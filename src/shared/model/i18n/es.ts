@@ -60,7 +60,8 @@ export const ES_MESSAGES: Record<MessageKey, string> = {
   "export.helper.windowsterminal": "Esquema de color JSON para Windows Terminal.",
   "export.helper.alacritty": "Archivo TOML de colores para Alacritty.",
   "export.helper.kitty": "Configuración de colores de kitty.",
-  "export.helper.terminalbundle": "Archivos para iTerm2, Windows Terminal, Alacritty y kitty.",
+  "export.helper.terminalbundle":
+    "Archivos para iTerm2, Windows Terminal, Alacritty, kitty, Ghostty y cmux.",
   "export.primary.vscodejson": "Descargar VS Code theme.json",
   "export.primary.settings": "Copiar fragmento de configuración de VS Code",
   "export.primary.iterm2": "Descargar iTerm2 .itermcolors",
@@ -377,6 +378,14 @@ export const ES_MESSAGES: Record<MessageKey, string> = {
   "studio.groupSyntax": "Sintaxis",
   "studio.toolsContrastTitle": "Ajuste automático de contraste",
   "studio.toolsContrastAllPass": "Todos los roles cumplen WCAG {{level}}.",
+  "studio.toolsContrastUnreachable":
+    "WCAG {{level}} ({{target}}:1) no es alcanzable con este fondo (máx. {{max}}:1). Cambia el fondo.",
+  "studio.toolsContrastUnreachableBtn": "{{level}} inalcanzable (máx. {{max}}:1)",
+  "studio.toolsContrastMaxRolesBtn": "Subir contraste ({{count}}) · máx. {{max}}:1",
+  "studio.toolsContrastLockedBlocked":
+    "Colores bloqueados por debajo de WCAG {{level}} ({{target}}:1): {{count}}. Desbloquea los colores para ajustar el contraste.",
+  "studio.toolsContrastLockedBtn": "{{count}} bloqueados bajo {{level}}",
+  "studio.toolsFixRole": "Corregir {{count}} rol",
   "studio.toolsFixRoles": "Corregir {{count}} roles",
   "studio.toolsAllPassBtn": "Todo correcto",
   "studio.toolsSeparationTitle": "Separación de sintaxis",
@@ -402,9 +411,11 @@ export const ES_MESSAGES: Record<MessageKey, string> = {
   "studio.actionRetry": "Reintentar",
   "studio.actionExportJson": "Exportar JSON",
   "composer.fromBase": "de {{name}}",
+  "composer.fromBaseEditedOne": "de {{name}} · {{count}} cambio",
   "composer.fromBaseEdited": "de {{name}} · {{count}} cambios",
   "composer.candidateProgress": "{{name}} · {{index}} de {{total}}",
   "composer.rolesHeading": "ROLES",
+  "composer.allRoles": "Todos",
   "studio.sheetAdjustSubtitle": "14 roles · {{edited}} editados · {{belowAa}} bajo AA",
   "studio.sheetToolsSubtitle": "Accesibilidad y emparejamiento",
   "studio.sheetSourcesSubtitle": "Temas base, importación JSON y pines",
@@ -421,6 +432,8 @@ export const ES_MESSAGES: Record<MessageKey, string> = {
   "studio.fontLocalBadge": "Local",
   "feed.likeRateLimited": "Demasiados me gusta por ahora. Inténtalo de nuevo más tarde.",
   "feed.likeFailed": "No se pudo actualizar el me gusta. Inténtalo de nuevo.",
+  "composer.hexValue": "Valor HEX de {{role}}",
+  "composer.colorPicker": "Selector de color de {{role}}",
   "composer.copyHex": "Copiar el valor HEX de {{role}}: {{hex}}",
   "composer.hexCopied": "{{hex}} copiado",
   "feed.loadMoreCount": "Cargar más ({{shown}} de {{total}})",
@@ -452,11 +465,15 @@ export const ES_MESSAGES: Record<MessageKey, string> = {
   "publish.errorHandleNotAllowed": "Elige otro nombre de usuario.",
   "publish.errorHandleReserved": "Este nombre de usuario está reservado. Elige otro.",
   "publish.errorRateLimited": "Demasiadas publicaciones recientes. Inténtalo más tarde.",
+  "publish.removed":
+    "Este tema se eliminó. Cierra y vuelve a abrir Publicar para compartirlo de nuevo.",
+  "publish.unconfirmed":
+    "No se pudo confirmar la publicación. Vuelve a intentarlo sin cambiar el tema.",
   "publish.errorDisabled": "La publicación está pausada ahora mismo.",
   "themeDetail.delete": "Eliminar",
   "themeDetail.deleteConfirm": "Confirmar borrado",
   "themeDetail.deleting": "Eliminando…",
-  "themeDetail.deleteFailed": "No se pudo eliminar. Inténtalo de nuevo.",
+  "themeDetail.deleteFailed": "No se pudo confirmar la eliminación. Vuelve a intentarlo.",
   "publish.deleteTokenNotSaved":
     "Tema publicado. El almacenamiento del navegador está lleno o bloqueado, así que solo podrás eliminarlo mientras esta pestaña siga abierta.",
   "publish.errorStorageUnavailable":

@@ -45,6 +45,7 @@ export type BuilderPanelProps = {
   portableSource?: PortableSourceEditor;
   theme: Theme;
   referenceTheme?: Theme;
+  comparingOriginal?: boolean;
   colorBlindMode?: ColorBlindMode;
   activeTokenKey: TokenKey;
   previewText: string;
@@ -82,6 +83,7 @@ export type BuilderPanelProps = {
   onCopyConfig: () => void;
   onExportThemeJson: () => void;
   onLoadReferenceJson?: (raw: string) => void;
+  onDiscardPalette: () => void;
   onSetColorBlindMode?: (mode: ColorBlindMode) => void;
   onAppearanceChange?: (appearance: ThemeAppearance) => void;
   onPreviewActiveChange?: (active: boolean) => void;

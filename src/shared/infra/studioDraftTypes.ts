@@ -26,6 +26,8 @@ export type HostThemeMismatchState = {
 };
 
 export type StudioDraftState = {
+  canUndo: boolean;
+  canRedo: boolean;
   source: {
     theme: Theme;
     label?: string;
@@ -110,6 +112,7 @@ export type StudioDraftTransport = {
 };
 
 export type CreateStudioDraftStoreOptions = {
+  onRevert?: (reverted: boolean) => void;
   initialTheme?: Theme;
   initialSourceLabel?: string;
   initialSourceId?: string;

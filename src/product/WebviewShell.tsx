@@ -6,7 +6,7 @@ import {
   postWebviewReadyToVsCode,
   subscribeToLoadRecipeMessages,
 } from "@/shared/infra/vscodeBridge";
-import { BrandMark, Button, ErrorBoundary } from "@/shared/ui";
+import { Button, ErrorBoundary } from "@/shared/ui";
 import styles from "./WebviewShell.module.css";
 
 import {
@@ -40,6 +40,7 @@ const VIEW_META: Record<
 export function WebviewShell() {
   // VS Code webview ALWAYS opens Studio directly (never Feed).
   const [view, setView] = useState<WebviewView>("create");
+  const [disconnected, setDisconnected] = useState(false);
   const [studioResetKey, setStudioResetKey] = useState(0);
   const [exploreResetKey, setExploreResetKey] = useState(0);
   const [deeplinkRecipe, setDeeplinkRecipe] = useState<PendingDeeplinkRecipe | null>(null);
@@ -80,42 +81,55 @@ export function WebviewShell() {
       });
     });
 
+    // The previous panel can stay clickable for several seconds during host restart.
+    // Only arm this after a real handshake and retain the draft while disconnected.
+    let timeout: number | undefined;
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type !== "host-alive") return;
+      setDisconnected(false);
+      window.clearTimeout(timeout);
+      timeout = window.setTimeout(() => setDisconnected(true), 2500);
+    };
+    window.addEventListener("message", onMessage);
     postWebviewReadyToVsCode();
-    return unsubscribe;
+    return () => {
+      unsubscribe();
+      window.removeEventListener("message", onMessage);
+      window.clearTimeout(timeout);
+    };
   }, []);
 
-  const brandNav = (
-    <div className={styles.brand}>
-      <span className={styles.brandMarkWrap}>
-        <BrandMark className={styles.brandMark} size={17} />
-        <strong className={styles.title}>Huefy</strong>
-      </span>
-      <nav className={styles.tabs} aria-label={tx("nav.views")}>
-        {(Object.keys(VIEW_META) as WebviewView[]).map((key) => (
-          <Button
-            key={key}
-            variant="ghost"
-            size="sm"
-            className={`${styles.tab} ${view === key ? styles.tabActive : ""}`}
-            aria-current={view === key ? "page" : undefined}
-            onClick={() => setView(key)}
-          >
-            {tx(VIEW_META[key].label)}
-          </Button>
-        ))}
-      </nav>
-    </div>
+  const navigation = (
+    <nav className={styles.tabs} aria-label={tx("nav.views")}>
+      {(Object.keys(VIEW_META) as WebviewView[]).map((key) => (
+        <Button
+          key={key}
+          variant="ghost"
+          size="sm"
+          className={`${styles.tab} ${view === key ? styles.tabActive : ""}`}
+          aria-current={view === key ? "page" : undefined}
+          onClick={() => setView(key)}
+        >
+          {tx(VIEW_META[key].label)}
+        </Button>
+      ))}
+    </nav>
   );
 
   return (
     <div className={styles.shell} data-route="webview-shell" lang={locale}>
+      {disconnected ? (
+        <div role="status" className={styles.disconnected}>
+          {tx("state.draftCheckingHost")}
+        </div>
+      ) : null}
       {view === "explore" ? (
-        <header className={styles.chrome} aria-label={tx("nav.panel")}>
-          <div className={styles.chromeInner}>{brandNav}</div>
+        <header inert={disconnected} className={styles.chrome} aria-label={tx("nav.panel")}>
+          <div className={styles.chromeInner}>{navigation}</div>
         </header>
       ) : null}
 
-      <main className={styles.stage} aria-label={tx(active.description)}>
+      <main inert={disconnected} className={styles.stage} aria-label={tx(active.description)}>
         {/* Keep Studio mounted across Packs switch so draft + variants persist and live pauses cleanly */}
         <section
           className={`${styles.surface} ${view !== "create" ? styles.surfaceHidden : ""}`}
@@ -132,7 +146,7 @@ export function WebviewShell() {
               isActive={view === "create"}
               deeplinkRecipe={deeplinkRecipe}
               onConsumeDeeplinkRecipe={handleConsumeDeeplinkRecipe}
-              headerBrandSlot={brandNav}
+              navigation={navigation}
             />
           </ErrorBoundary>
         </section>

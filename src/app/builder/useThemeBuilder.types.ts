@@ -33,6 +33,7 @@ export type UseThemeBuilderThemeState = {
 
 export type UseThemeBuilderReferenceState = {
   theme: Theme;
+  discardPalette: () => void;
   loadReferenceJson: ReferenceThemeResult["loadReferenceJson"];
 };
 
@@ -63,6 +64,10 @@ type UseThemeBuilderPersistenceState = ThemePersistenceResult;
 
 export type UseThemeBuilderState = {
   themeState: UseThemeBuilderThemeState;
+  invalidRecipeNotice?: {
+    visible: boolean;
+    dismiss: () => void;
+  };
   portableSource: PortableSourceEditor;
   reference: UseThemeBuilderReferenceState;
   history: UseThemeBuilderHistoryState;

@@ -60,7 +60,8 @@ export const PT_BR_MESSAGES: Record<MessageKey, string> = {
   "export.helper.windowsterminal": "Esquema de cores JSON para Windows Terminal.",
   "export.helper.alacritty": "Arquivo TOML de cores do Alacritty.",
   "export.helper.kitty": "Configuração de cores do kitty.",
-  "export.helper.terminalbundle": "Arquivos para iTerm2, Windows Terminal, Alacritty e kitty.",
+  "export.helper.terminalbundle":
+    "Arquivos para iTerm2, Windows Terminal, Alacritty, kitty, Ghostty e cmux.",
   "export.primary.vscodejson": "Baixar VS Code theme.json",
   "export.primary.settings": "Copiar snippet de configurações do VS Code",
   "export.primary.iterm2": "Baixar iTerm2 .itermcolors",
@@ -376,6 +377,14 @@ export const PT_BR_MESSAGES: Record<MessageKey, string> = {
   "studio.groupSyntax": "Sintaxe",
   "studio.toolsContrastTitle": "Ajuste automático de contraste",
   "studio.toolsContrastAllPass": "Todas as funções atendem WCAG {{level}}.",
+  "studio.toolsContrastUnreachable":
+    "WCAG {{level}} ({{target}}:1) não é alcançável com este fundo (máx. {{max}}:1). Ajuste o fundo.",
+  "studio.toolsContrastUnreachableBtn": "{{level}} inalcançável (máx. {{max}}:1)",
+  "studio.toolsContrastMaxRolesBtn": "Aumentar contraste ({{count}}) · máx. {{max}}:1",
+  "studio.toolsContrastLockedBlocked":
+    "Cores bloqueadas abaixo de WCAG {{level}} ({{target}}:1): {{count}}. Desbloqueie as cores para ajustar o contraste.",
+  "studio.toolsContrastLockedBtn": "{{count}} bloqueadas abaixo de {{level}}",
+  "studio.toolsFixRole": "Corrigir {{count}} função",
   "studio.toolsFixRoles": "Corrigir {{count}} funções",
   "studio.toolsAllPassBtn": "Tudo aprovado",
   "studio.toolsSeparationTitle": "Separação de sintaxe",
@@ -401,9 +410,11 @@ export const PT_BR_MESSAGES: Record<MessageKey, string> = {
   "studio.actionRetry": "Tentar novamente",
   "studio.actionExportJson": "Exportar JSON",
   "composer.fromBase": "de {{name}}",
+  "composer.fromBaseEditedOne": "de {{name}} · {{count}} edição",
   "composer.fromBaseEdited": "de {{name}} · {{count}} edições",
   "composer.candidateProgress": "{{name}} · {{index}} de {{total}}",
   "composer.rolesHeading": "FUNÇÕES",
+  "composer.allRoles": "Todos",
   "studio.sheetAdjustSubtitle": "14 funções · {{edited}} editadas · {{belowAa}} abaixo de AA",
   "studio.sheetToolsSubtitle": "Acessibilidade e pareamento",
   "studio.sheetSourcesSubtitle": "Temas base, importação JSON e pins",
@@ -420,6 +431,8 @@ export const PT_BR_MESSAGES: Record<MessageKey, string> = {
   "studio.fontLocalBadge": "Local",
   "feed.likeRateLimited": "Muitas curtidas agora. Tente novamente em instantes.",
   "feed.likeFailed": "Não foi possível atualizar a curtida. Tente novamente.",
+  "composer.hexValue": "Valor HEX de {{role}}",
+  "composer.colorPicker": "Seletor de cor de {{role}}",
   "composer.copyHex": "Copiar valor HEX de {{role}}: {{hex}}",
   "composer.hexCopied": "{{hex}} copiado",
   "feed.loadMoreCount": "Carregar mais ({{shown}} de {{total}})",
@@ -451,11 +464,15 @@ export const PT_BR_MESSAGES: Record<MessageKey, string> = {
   "publish.errorHandleNotAllowed": "Escolha outro nome de usuário.",
   "publish.errorHandleReserved": "Este nome de usuário está reservado. Escolha outro.",
   "publish.errorRateLimited": "Muitas publicações recentes. Tente novamente mais tarde.",
+  "publish.removed":
+    "Este tema foi excluído. Feche e reabra Publicar para compartilhá-lo novamente.",
+  "publish.unconfirmed":
+    "Não foi possível confirmar a publicação. Tente de novo sem alterar o tema.",
   "publish.errorDisabled": "A publicação está pausada no momento.",
   "themeDetail.delete": "Excluir",
   "themeDetail.deleteConfirm": "Confirmar exclusão",
   "themeDetail.deleting": "Excluindo…",
-  "themeDetail.deleteFailed": "Falha ao excluir. Tente novamente.",
+  "themeDetail.deleteFailed": "Não foi possível confirmar a exclusão. Tente de novo.",
   "publish.deleteTokenNotSaved":
     "Tema publicado. O armazenamento do navegador está cheio ou bloqueado, então você só poderá excluí-lo enquanto esta aba estiver aberta.",
   "publish.errorStorageUnavailable":

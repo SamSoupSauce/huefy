@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.1.0 · Unreleased
+## 0.1.1 · Unreleased
+
+- The wheel now starts in **All** mode and adjusts unlocked colors together. Select a role to change just that color.
+- **Undo**, **Redo**, and **Expand composer** are available in narrow panels too.
+- **Revert** restores your VS Code colors and keeps your draft. Use **Reset draft** to start over from the original theme.
+- **Apply** and **Live** now stop if a workspace or theme-specific setting would override your colors. The message identifies the setting to change.
+- Fixed cases where VS Code colors couldn’t be restored after a restart or a failed settings save.
+- Fixed missing colors in light themes, incorrect contrast feedback, and duplicate pin names.
+- Removed the bundled **Huefy** theme and the `huefy.applyMode` setting. Huefy now applies colors to your current theme. If **Huefy** was selected, choose another theme with **Preferences: Color Theme**.
+
+## 0.1.0
 
 - Live Studio opens beside your code once after installation. It keeps your tabs, terminal, and keyboard focus in place.
 - Start with an installed theme or one of 30 starter palettes. Try 12 themes in **Packs**.

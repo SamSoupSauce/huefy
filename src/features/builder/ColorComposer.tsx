@@ -1,4 +1,5 @@
-import { Button, SliderField, TextField } from "@/shared/ui";
+import { Button, SelectField, SliderField, TextField } from "@/shared/ui";
+import { normalizePortableRgb } from "@/shared/infra/portableVsCodeTheme";
 import { createPortal } from "react-dom";
 import {
   useCallback,
@@ -25,7 +26,7 @@ import {
   resolvePublishNotice,
 } from "@/product/publishNotice";
 import { buildVsCodeApplyDeeplink } from "@/shared/infra/vscodeDeeplink";
-import type { ThemeAppearance } from "@/shared/model/models";
+import { tokenKeys, type ThemeAppearance } from "@/shared/model/models";
 import {
   consumeVerifiedAuthCallback,
   isSignedIn,
@@ -48,17 +49,16 @@ import {
 import { useComposerPalette } from "./useComposerPalette";
 import { buildComposerRecipe } from "@/features/builder/colorComposerRecipe";
 import { composerClass, composerClasses } from "@/features/builder/colorComposerStyles";
-import { clampToWheel, polarFromPoint } from "@/features/builder/colorComposerGeometry";
+import type { WheelPoint } from "./colorComposerGeometry";
 import { getComposerDisplayName } from "@/features/builder/colorComposerDisplayName";
 import {
+  stepRoleWheel,
   getCandidateDisplayName,
   getColorChips,
   getQuickSwatches,
   getWcagMilestone,
-  hexToOrbPoint,
-  hueToComposerPoint,
+  roleOrbPoint,
   resolveRoleWheelEdit,
-  stepRoleWheel,
   wcagContrast,
   type RoleWheelEdit,
   type RoleWheelStep,
@@ -105,15 +105,17 @@ const saveAnonHandle = (handle: string): void => {
 export function ColorComposer({
   items,
   paletteOverride,
-  activeRoleKey = "keyword",
+  activeRoleKey: selectedRole = "keyword",
+  originalPalette,
+  discardTarget,
   displayNameOverride,
   portableSourceName,
   subtitle,
   variant = "default",
-  hideAppearanceToggle = false,
   customActionsSlot,
   dockPinsSlot,
   onSelectRole,
+  onLockedRolesChange,
   onAppearanceChange,
   onPreviewPalette,
   onCommitThemePreview,
@@ -123,11 +125,11 @@ export function ColorComposer({
   t,
   showShowcaseActions = true,
   openFloatingControls = false,
-  showFloatingToggle = true,
   floatingControlsOpen = false,
   onCloseFloatingControls,
   shortcutsEnabled = true,
   copyRecipeRef,
+  applyExternalPaletteRef,
   publishRef,
 }: ColorComposerProps) {
   const {
@@ -137,20 +139,22 @@ export function ColorComposer({
     lockedColors,
     deck,
     remixSource,
-    hasPaletteEdits,
+    remixReady,
     toggleLock: changeLock,
-    previewOrbit,
+    previewHarmony,
     previewRoleColor,
     refreshDeck,
     selectCandidate,
     shuffle,
     changeAppearance,
-    restoreBasePalette,
+    applyToolPalette,
+    resetSuggestions,
   } = useComposerPalette({
-    activeRoleKey,
+    activeRoleKey: selectedRole ?? "keyword",
     paletteOverride,
     onPreviewPalette,
     onCommitThemePreview,
+    onLockedRolesChange,
     variant,
   });
 
@@ -204,13 +208,16 @@ export function ColorComposer({
     }
   }, [isExpanded]);
 
-  const dragChangedRef = useRef(false);
+  const wheelDrag = useRef<{
+    role: RecipeRole;
+    selection: RecipeRole | null;
+    hex: string;
+    edit: RoleWheelEdit | null;
+    changed: boolean;
+  } | null>(null);
+  const lightnessAnchor = useRef<RoleWheelEdit | null>(null);
   const rangeChangedRef = useRef(false);
   const previewActiveRef = useRef(false);
-  const activeKey = items.find((item) => item.active)?.key ?? "";
-  const [editedKey, setEditedKey] = useState<string | null>(null);
-  const hasEdits = editedKey === activeKey && hasPaletteEdits;
-  if (!hasEdits && editedKey !== null) setEditedKey(null);
 
   const setLivePreviewActive = useCallback(
     (active: boolean) => {
@@ -235,9 +242,9 @@ export function ColorComposer({
     [onPreviewActiveChange],
   );
 
-  const toggleLock = (role: RecipeRole, color: string) => {
+  const toggleLock = (role: RecipeRole) => {
     const wasLocked = Boolean(lockedColors[role]);
-    changeLock(role, color);
+    changeLock(role);
     const roleLabel = colorChips.find((chip) => chip.key === role)?.label ?? role;
     flashToast(
       wasLocked
@@ -247,79 +254,99 @@ export function ColorComposer({
   };
 
   /** Shared by click, Enter and Space so pointer and keyboard always agree. */
-  const activateChip = (role: RecipeRole, hex: string, forceToggleLock: boolean) => {
+  const activateChip = (role: RecipeRole, forceToggleLock: boolean) => {
     const activation = resolveChipActivation(
-      { selectable: Boolean(onSelectRole), isActive: role === activeRoleKey },
+      { selectable: Boolean(onSelectRole), isActive: role === selectedRole },
       forceToggleLock,
     );
     if (activation === "select" && onSelectRole) {
       onSelectRole(role);
       return;
     }
-    toggleLock(role, hex);
+    toggleLock(role);
   };
 
   const activePalette = paletteOverride;
   const colorChips = getColorChips(activePalette, t);
-  const activeRoleChip =
-    colorChips.find((chip) => chip.key === activeRoleKey) ??
-    colorChips.find((chip) => chip.key === "keyword") ??
-    colorChips[0];
-  const activeRoleHex = (activeRoleChip?.color ?? activePalette.keyword).toUpperCase();
-  const activeRoleLabel = activeRoleChip?.label ?? t("token.keyword");
-  const activeRoleIndex = Math.max(
-    0,
-    colorChips.findIndex((chip) => chip.key === activeRoleChip?.key),
-  );
-  const activeRoleLocked = Boolean(activeRoleChip && lockedColors[activeRoleChip.key]);
-  const rolesCaption = activeRoleChip
-    ? `${activeRoleChip.label} · ${activeRoleIndex + 1} / ${colorChips.length}${
+  // All uses a real, unlocked color as its reference, never a fifteenth swatch.
+  const unlockedCount = colorChips.length - Object.keys(lockedColors).length;
+  const allLocked = unlockedCount === 0;
+  const allRoles = selectedRole === null && !allLocked;
+  const activeRoleKey =
+    selectedRole ??
+    tokenKeys.find((key) => !lockedColors[key]) ??
+    colorChips.find(({ key }) => !lockedColors[key])?.key ??
+    "keyword";
+  const activeRoleIndex = colorChips.findIndex(({ key }) => key === activeRoleKey);
+  const activeRoleLabel = colorChips[activeRoleIndex].label;
+  const activeRoleHex = activePalette[activeRoleKey].toUpperCase();
+  const originalHex = originalPalette?.[activeRoleKey];
+  const activeRoleLocked = Boolean(lockedColors[activeRoleKey]);
+  const scopeLabel = allRoles ? t("composer.allRoles") : activeRoleLabel;
+  const rolesCaption = allRoles
+    ? `${scopeLabel} · ${unlockedCount} / ${colorChips.length}`
+    : `${activeRoleLabel} · ${activeRoleIndex + 1} / ${colorChips.length}${
         activeRoleLocked ? t("composer.lockedSuffix") : ""
-      }`
-    : null;
+      }`;
 
   // True sRGB->OKLCH single source of truth for bead, readout, active ring, and Fine-tune row.
-  // After a keyboard step the exact requested hue is shown while that color is unchanged.
+  // After a direct edit the exact requested hue is shown while that color is unchanged.
   const [roleWheelEdit, setRoleWheelEdit] = useState<RoleWheelEdit | null>(null);
-  const activeRoleWheelEdit = activeRoleChip
-    ? resolveRoleWheelEdit(activeRoleChip.key, activeRoleHex, roleWheelEdit)
-    : null;
-  const activeRoleEditHue = activeRoleWheelEdit?.oklch.h;
-  const activeRoleOrb = hexToOrbPoint(activeRoleHex, activeRoleEditHue);
-
+  const [editingRange, setEditingRange] = useState<"lightness" | "chroma" | null>(null);
+  const activeRoleWheelEdit = resolveRoleWheelEdit(activeRoleKey, activeRoleHex, roleWheelEdit);
+  const target = activeRoleWheelEdit?.oklch;
+  // Use the same lightness for drawing and picking through 8-bit rounding.
+  const activeRoleOrb = roleOrbPoint(activeRoleHex, activeRoleWheelEdit);
   const stepActiveRole = (step: RoleWheelStep) => {
-    if (!activeRoleChip) return;
-    const role = activeRoleChip.key;
-    const result = stepRoleWheel(role, activeRoleHex, activeRoleLocked, roleWheelEdit, step);
+    const drag = step.kind === "wheel" ? wheelDrag.current : null;
+    const role = activeRoleKey;
+    if (drag && (drag.role !== role || drag.selection !== selectedRole)) return;
+    const result = stepRoleWheel(
+      role,
+      drag?.hex ?? activeRoleHex,
+      activeRoleLocked,
+      drag ? drag.edit : activeRoleWheelEdit,
+      step,
+    );
     if (result.status === "locked") {
-      // Same rule as dragging: a locked role keeps its color. Say why nothing moved.
       flashToast(t("composer.wheelLocked", { role: activeRoleLabel }));
       return;
     }
     setRoleWheelEdit(result.edit);
+    const isRange = step.kind === "lightness" || step.kind === "chroma";
+    setEditingRange(isRange ? step.kind : null);
+    if (drag) {
+      drag.hex = result.hex;
+      drag.edit = result.edit;
+    }
     if (result.status === "unchanged") return;
-    previewRoleColor(role, result.hex);
-    setEditedKey(activeKey);
-    onCommitThemePreview();
+    if (allRoles && !isRange) {
+      const { hue, radius } = roleOrbPoint(result.hex, result.edit);
+      previewHarmony(role, result.hex, { angle: hue, radius });
+    } else {
+      previewRoleColor(role, result.hex);
+    }
+    if (drag) drag.changed = true;
+    else if (isRange) rangeChangedRef.current = true;
+    else onCommitThemePreview();
   };
 
-  // Only an active drag owns the bead. Otherwise the visible role controls
-  // its coordinates directly, including external edits and undo/redo.
-  const [dragPoint, setDragPoint] = useState({ x: activeRoleOrb.x, y: activeRoleOrb.y });
-  const composerPoint = isDragging ? dragPoint : activeRoleOrb;
-  const currentPointRef = useRef(composerPoint);
-  useEffect(() => {
-    if (!isDragging) currentPointRef.current = activeRoleOrb;
-  }, [activeRoleOrb, isDragging]);
-
-  const previewAt = (rawX: number, rawY: number) => {
-    const point = clampToWheel(rawX, rawY);
-    if (currentPointRef.current.x === point.x && currentPointRef.current.y === point.y)
-      return false;
-    currentPointRef.current = point;
-    setDragPoint(point);
-    previewOrbit(polarFromPoint(point.x, point.y));
-    return true;
+  const dragTo = (point: WheelPoint) => {
+    if (wheelDrag.current) stepActiveRole({ kind: "wheel", point });
+  };
+  const finishDrag = (point?: WheelPoint) => {
+    const drag = wheelDrag.current;
+    if (!drag) return;
+    if (point) dragTo(point);
+    wheelDrag.current = null;
+    setIsDragging(false);
+    setLivePreviewActive(false);
+    if (!drag.changed) return;
+    onCommitThemePreview();
+    if (point) {
+      const { hue, radius } = roleOrbPoint(drag.hex, drag.edit);
+      refreshDeck({ angle: hue, radius });
+    }
   };
 
   const quickItems = useMemo(
@@ -335,42 +362,37 @@ export function ColorComposer({
   const activeItemLabel = displayNameOverride ?? activeItem?.label;
   const composerDisplayName =
     portableSourceName ?? getComposerDisplayName(activeItemLabel, appearance, t);
-  const { angle: wheelAngle, radius: wheelRadius } = polarFromPoint(
-    composerPoint.x,
-    composerPoint.y,
-  );
-  const dialHueAngle = isDragging ? wheelAngle : activeRoleOrb.hue;
-  const dialHueLabel = Math.round(dialHueAngle);
-  const hueLabel = Math.round(activeRoleOrb.hue);
+  const { hue: wheelAngle, radius: wheelRadius } = activeRoleOrb;
+  const hueLabel = Math.round(wheelAngle) % 360;
   const lightnessReadout = Number(activeRoleOrb.lightness.toFixed(2));
   const chromaReadout = Number(activeRoleOrb.chroma.toFixed(2));
   const depthLabel = Math.round((1 - wheelRadius) * 100);
-  const lightnessValue = Number((0.86 - wheelRadius * 0.46).toFixed(2));
-  const chromaValue = Number((0.06 + wheelRadius * 0.18).toFixed(2));
+  const chromaMaxValue = Number(activeRoleOrb.maxChroma.toFixed(3));
+  // Adjacent range steps can round to the very same 8-bit color. Keep the
+  // requested step until blur, then show the value measured from the HEX.
+  const lightnessValue = editingRange === "lightness" && target ? target.l : lightnessReadout;
+  const chromaValue =
+    editingRange === "chroma" && target
+      ? Math.min(target.c, chromaMaxValue)
+      : Number(activeRoleOrb.chroma.toFixed(3));
 
-  const previewRadius = (radius: number) => {
-    const r = Math.max(0, Math.min(1, radius));
-    const point = hueToComposerPoint(wheelAngle, r);
-    return previewAt(point.x, point.y);
-  };
-
-  const commitRangePreview = () => {
-    setLivePreviewActive(false);
-    if (rangeChangedRef.current) {
-      setEditedKey(activeKey);
+  const startSliderDrag = (kind: "lightness" | "chroma") => {
+    rangeChangedRef.current = false;
+    if (kind === "lightness") {
+      lightnessAnchor.current = {
+        role: activeRoleKey,
+        hex: activeRoleHex,
+        oklch: { l: activeRoleOrb.lightness, c: activeRoleOrb.chroma, h: wheelAngle },
+      };
     }
+    setLivePreviewActive(true);
+  };
+  const commitRangePreview = () => {
+    lightnessAnchor.current = null;
+    setLivePreviewActive(false);
+    if (!rangeChangedRef.current) return;
     rangeChangedRef.current = false;
     onCommitThemePreview();
-  };
-
-  const previewLightness = (value: string) => {
-    const newL = parseFloat(value);
-    rangeChangedRef.current = previewRadius((0.86 - newL) / 0.46) || rangeChangedRef.current;
-  };
-
-  const previewChroma = (value: string) => {
-    const newC = parseFloat(value);
-    rangeChangedRef.current = previewRadius((newC - 0.06) / 0.18) || rangeChangedRef.current;
   };
 
   const [publishDialogOpen, setPublishDialogOpen] = useState(false);
@@ -382,6 +404,7 @@ export function ColorComposer({
   // writable, a published theme could never be deleted after a reload.
   const [publishStorageBlocked, setPublishStorageBlocked] = useState(false);
   const publishDialogRef = useRef<HTMLDivElement | null>(null);
+  const publishIntentRef = useRef(new Map<string, string>());
 
   useEffect(() => {
     if (!publishDialogOpen || !publishStorageBlocked || typeof window === "undefined") return;
@@ -447,6 +470,7 @@ export function ColorComposer({
       setPublishHandleInput(loadSavedAnonHandle());
       setPublishError(null);
       setPublishStorageBlocked(probeAnonDeleteTokenStorage() === "none");
+      publishIntentRef.current = new Map();
       setPublishDialogOpen(true);
       return;
     }
@@ -502,6 +526,7 @@ export function ColorComposer({
         handle: cleanedHandle || undefined,
         recipe: { ...recipe, name: trimmed },
         parentId: recipe.parentId ?? parentId,
+        intent: publishIntentRef.current,
       });
       saveAnonHandle(cleanedHandle);
       setPublishDialogOpen(false);
@@ -536,6 +561,10 @@ export function ColorComposer({
           setPublishError(t("publish.errorRateLimited"));
         } else if (error.code === "publish_disabled") {
           setPublishError(t("publish.errorDisabled"));
+        } else if (error.code === "publication_removed") {
+          setPublishError(t("publish.removed"));
+        } else if (error.code === "unconfirmed") {
+          setPublishError(t("publish.unconfirmed"));
         } else if (error.code === "storage_unavailable") {
           setPublishStorageBlocked(true);
         } else {
@@ -551,20 +580,18 @@ export function ColorComposer({
 
   const applyDeckItem = (item: (typeof deck)[number]) => {
     selectCandidate(item);
-    setEditedKey(activeKey);
     flashToast(t("composer.optionApplied"));
   };
 
   const surprise = () => {
+    if (allLocked) return;
     shuffle({ angle: wheelAngle, radius: wheelRadius });
-    setEditedKey(activeKey);
     flashToast(t("composer.candidatesRefreshed"));
   };
 
   const applyAppearance = (next: ThemeAppearance) => {
     if (next === appearance) return;
     changeAppearance({ angle: wheelAngle, radius: wheelRadius }, next);
-    setEditedKey(activeKey);
   };
 
   const contrastTarget =
@@ -585,6 +612,19 @@ export function ColorComposer({
   }, [pulse]);
 
   const isActiveHexCopied = copiedHex?.value === activeRoleHex;
+
+  const [hexDraft, setHexDraft] = useState<string | null>(null);
+  const commitActiveHex = (input: HTMLInputElement) => {
+    const hex = normalizePortableRgb(input.value);
+    setHexDraft(null);
+    if (!hex) {
+      flashToast(t("studio.portable.invalid"));
+      return;
+    }
+    if (activeRoleLocked || hex === activeRoleHex.toLowerCase()) return;
+    previewRoleColor(activeRoleKey, hex);
+    onCommitThemePreview();
+  };
 
   const handleCopyActiveHex = async () => {
     const targetHex = activeRoleHex;
@@ -617,7 +657,9 @@ export function ColorComposer({
   // A reload of this history entry must not replay the incoming palette over later
   // edits. Keep the draft local to the entry; opening the original link starts fresh.
   useEffect(() => {
-    if (!remixSource || isDragging || previewActiveRef.current) return;
+    // A chunk recovery can reload between the preview request and the parent's
+    // next render. Never save the previous palette under the incoming link.
+    if (!remixSource || !remixReady || isDragging || previewActiveRef.current) return;
     if (new URLSearchParams(window.location.search).get("recipe") !== remixSource) return;
     const recipe = encodeRecipeParam(currentRecipe);
     const state = window.history?.state;
@@ -631,7 +673,7 @@ export function ColorComposer({
     } catch {
       // Restricted history storage must not prevent editing or sharing.
     }
-  }, [currentRecipe, isDragging, locks, remixSource]);
+  }, [currentRecipe, isDragging, locks, remixReady, remixSource]);
 
   const copyRecipe = async () => {
     const url = new URL(window.location.pathname, window.location.origin);
@@ -656,6 +698,7 @@ export function ColorComposer({
     setToast(null);
     return copyRecipe();
   });
+  useImperativeHandle(applyExternalPaletteRef, () => applyToolPalette);
 
   const copyPalette = () => {
     const json = JSON.stringify(
@@ -740,8 +783,8 @@ export function ColorComposer({
       aria-label={t("composer.ariaLabel")}
       style={
         {
-          "--composer-x": `${composerPoint.x}%`,
-          "--composer-y": `${composerPoint.y}%`,
+          "--composer-x": `${activeRoleOrb.x}%`,
+          "--composer-y": `${activeRoleOrb.y}%`,
           "--composer-a": activeRoleHex,
           "--composer-a-h": `${hueLabel}`,
           "--composer-b": activePalette.function,
@@ -759,63 +802,69 @@ export function ColorComposer({
             <small className={composerClass("color-composer-subtitle")}>{subtitle}</small>
           ) : null}
         </div>
-        {!hideAppearanceToggle && (
-          <div
-            className={composerClass("composer-appearance")}
-            role="group"
-            aria-label={t("composer.appearance")}
-          >
-            {(["dark", "light"] as const).map((item) => (
-              <Button
-                key={item}
-                variant="ghost"
-                size="sm"
-                data-active={appearance === item || undefined}
-                aria-pressed={appearance === item}
-                onClick={() => applyAppearance(item)}
-              >
-                {item === "dark" ? t("composer.appearanceDark") : t("composer.appearanceLight")}
-              </Button>
-            ))}
-          </div>
-        )}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={composerClass("color-composer-reset")}
-          data-empty={!hasEdits || undefined}
-          disabled={!hasEdits}
-          aria-hidden={!hasEdits || undefined}
-          tabIndex={hasEdits ? 0 : -1}
-          onClick={() => {
-            restoreBasePalette();
-            setEditedKey(null);
-            flashToast(
-              t("composer.resetToast", {
-                label: composerDisplayName || t("composer.base"),
-              }),
-            );
-          }}
-          aria-label={t("composer.discardChanges")}
-          title={t("composer.discardTitle")}
+        <div
+          className={composerClass("composer-appearance")}
+          role="group"
+          aria-label={t("composer.appearance")}
         >
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
-            <path
-              d="M3 6.5a3.5 3.5 0 1 0 1-2.5M3 2v2.5h2.5"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          </svg>
-        </Button>
-        {openFloatingControls && showFloatingToggle ? (
+          {(["dark", "light"] as const).map((item) => (
+            <Button
+              key={item}
+              variant="ghost"
+              size="sm"
+              data-active={appearance === item || undefined}
+              aria-pressed={appearance === item}
+              disabled={Boolean(lockedColors.background) && appearance !== item}
+              title={
+                lockedColors.background
+                  ? t("composer.lockToast", { role: t("quick.background") })
+                  : undefined
+              }
+              onClick={() => applyAppearance(item)}
+            >
+              {item === "dark" ? t("composer.appearanceDark") : t("composer.appearanceLight")}
+            </Button>
+          ))}
+        </div>
+        {variant !== "extension" && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={composerClass("color-composer-reset")}
+            data-empty={!discardTarget || undefined}
+            disabled={!discardTarget}
+            aria-hidden={!discardTarget || undefined}
+            tabIndex={discardTarget ? 0 : -1}
+            onClick={() => {
+              if (!discardTarget) return;
+              discardTarget.restore();
+              resetSuggestions(discardTarget.palette);
+              flashToast(
+                t("composer.resetToast", { label: discardTarget.name || t("composer.base") }),
+              );
+            }}
+            aria-label={t("composer.discardChanges")}
+            title={t("composer.discardTitle")}
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+              <path
+                d="M3 6.5a3.5 3.5 0 1 0 1-2.5M3 2v2.5h2.5"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            </svg>
+          </Button>
+        )}
+        {openFloatingControls ? (
           <Button
             variant="ghost"
             size="sm"
             className={composerClass("color-composer-toggle")}
             onClick={openFullControls}
+            aria-expanded={toggleButtonActive}
             aria-label={toggleButtonLabel}
             title={toggleButtonLabel}
           >
@@ -861,43 +910,40 @@ export function ColorComposer({
       </div>
 
       <HueOrb
-        hueAngle={dialHueAngle}
+        hueAngle={wheelAngle}
+        lightness={activeRoleWheelEdit?.pole?.center ?? target?.l ?? activeRoleOrb.lightness}
         chroma={chromaReadout}
         isDragging={isDragging}
         ariaLabel={t("composer.ariaLabel")}
-        ariaValueText={t("composer.ariaValue", {
-          hue: dialHueLabel,
-          depth: depthLabel,
-        })}
+        ariaValueText={
+          scopeLabel +
+          " · " +
+          t("composer.ariaValue", {
+            hue: hueLabel,
+            depth: depthLabel,
+          })
+        }
         seatClassName={composerClass("hue-orb-seat")}
         fieldClassName={composerClass("color-field")}
-        onDragStart={(nextPoint) => {
-          dragChangedRef.current = false;
+        onDragStart={(point) => {
+          if (activeRoleLocked) {
+            flashToast(t("composer.wheelLocked", { role: activeRoleLabel }));
+            return;
+          }
+          wheelDrag.current = {
+            role: activeRoleKey,
+            selection: selectedRole,
+            hex: activeRoleHex,
+            edit: activeRoleWheelEdit,
+            changed: false,
+          };
           setIsDragging(true);
           setLivePreviewActive(true);
-          dragChangedRef.current = previewAt(nextPoint.x, nextPoint.y);
+          dragTo(point);
         }}
-        onDragMove={(nextPoint) => {
-          dragChangedRef.current = previewAt(nextPoint.x, nextPoint.y) || dragChangedRef.current;
-        }}
-        onDragEnd={(nextPoint) => {
-          dragChangedRef.current = previewAt(nextPoint.x, nextPoint.y) || dragChangedRef.current;
-          setIsDragging(false);
-          setLivePreviewActive(false);
-          if (dragChangedRef.current) {
-            setEditedKey(activeKey);
-          }
-          dragChangedRef.current = false;
-          onCommitThemePreview();
-          const released = polarFromPoint(currentPointRef.current.x, currentPointRef.current.y);
-          refreshDeck(released);
-        }}
-        onDragCancel={() => {
-          setIsDragging(false);
-          setLivePreviewActive(false);
-          dragChangedRef.current = false;
-          onCommitThemePreview();
-        }}
+        onDragMove={dragTo}
+        onDragEnd={finishDrag}
+        onDragCancel={() => finishDrag()}
         onStepHue={(deltaDegrees) => stepActiveRole({ kind: "hue", deltaDegrees })}
         onStepRadius={(deltaRadius) => stepActiveRole({ kind: "radius", deltaRadius })}
         onCommit={onCommitThemePreview}
@@ -905,7 +951,33 @@ export function ColorComposer({
 
       <div className={composerClass("composer-meta")}>
         <div className={composerClass("composer-meta-head")}>
-          <span className={composerClass("composer-meta-kicker")}>{activeRoleLabel}</span>
+          {variant === "extension" && onSelectRole && (
+            <SelectField
+              className={composerClass("composer-role-picker")}
+              label={t("composer.rolesHeading")}
+              hideLabel
+              value={allRoles ? "" : activeRoleKey}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                onSelectRole(colorChips.find(({ key }) => key === value)?.key ?? null);
+              }}
+            >
+              <option value="" disabled={allLocked}>
+                {t("composer.allRoles")}
+              </option>
+              {colorChips.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label}
+                  {lockedColors[key] ? t("composer.lockedSuffix") : ""}
+                </option>
+              ))}
+            </SelectField>
+          )}
+          <span className={composerClass("composer-meta-kicker")}>
+            {allRoles && `${scopeLabel} · `}
+            {activeRoleLabel}
+            {originalHex && ` · ${t("studio.edited")}`}
+          </span>
           <Button
             variant="ghost"
             size="sm"
@@ -920,7 +992,10 @@ export function ColorComposer({
               lockedColors[activeRoleKey] ? t("quick.unlockToken") : t("quick.lockToken")
             }`}
             title={lockedColors[activeRoleKey] ? t("quick.unlockToken") : t("quick.lockToken")}
-            onClick={() => toggleLock(activeRoleKey, activeRoleHex)}
+            onClick={() => {
+              if (allRoles) onSelectRole?.(activeRoleKey);
+              toggleLock(activeRoleKey);
+            }}
           >
             {lockedColors[activeRoleKey] ? (
               <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
@@ -956,77 +1031,104 @@ export function ColorComposer({
             )}
           </Button>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={composerClasses(
-            "composer-meta-hex",
-            isActiveHexCopied && "composer-meta-hex-copied",
-          )}
-          data-copied={isActiveHexCopied ? "true" : "false"}
-          data-hex={activeRoleHex}
-          aria-label={t("composer.copyHex", { role: activeRoleLabel, hex: activeRoleHex })}
-          title={
-            isActiveHexCopied
-              ? t("composer.hexCopied", { hex: activeRoleHex })
-              : t("composer.copyHex", { role: activeRoleLabel, hex: activeRoleHex })
-          }
-          onClick={() => void handleCopyActiveHex()}
-        >
+        <div className={composerClass("composer-hex-row")}>
           <i
             className={composerClass("composer-meta-dot")}
             style={{ background: activeRoleHex }}
             aria-hidden="true"
           />
-          <code>{activeRoleHex}</code>
-          <span className={composerClass("composer-meta-copy-icon")} aria-hidden="true">
-            {isActiveHexCopied ? (
-              <svg width="11" height="11" viewBox="0 0 12 12">
-                <path
-                  d="M2.2 6.3 4.8 8.9 9.8 3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            ) : (
-              <svg width="11" height="11" viewBox="0 0 12 12">
-                <rect
-                  x="4"
-                  y="4"
-                  width="6"
-                  height="6"
-                  rx="1.2"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                />
-                <path
-                  d="M8 4V2.8A1.2 1.2 0 0 0 6.8 1.6H2.8A1.2 1.2 0 0 0 1.6 2.8v4A1.2 1.2 0 0 0 2.8 8H4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                />
-              </svg>
+          <TextField
+            hideLabel
+            value={hexDraft ?? activeRoleHex}
+            onChange={(event) => setHexDraft(event.currentTarget.value)}
+            readOnly={activeRoleLocked}
+            label={`HEX · ${activeRoleLabel}`}
+            title={
+              activeRoleLocked ? t("composer.wheelLocked", { role: activeRoleLabel }) : undefined
+            }
+            spellCheck={false}
+            onFocus={(event) => event.currentTarget.select()}
+            onBlur={(event) => commitActiveHex(event.currentTarget)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" && event.key !== "Escape") return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (event.key === "Escape") setHexDraft(null);
+              else commitActiveHex(event.currentTarget);
+            }}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            className={composerClasses(
+              "composer-meta-hex",
+              isActiveHexCopied && "composer-meta-hex-copied",
             )}
-          </span>
-        </Button>
-        <div className={composerClass("composer-meta-oklch")} aria-hidden="true">
-          <span>
-            <small>H</small>
-            <em>{hueLabel}°</em>
-          </span>
-          <span>
-            <small>C</small>
-            <em>{chromaReadout.toFixed(2)}</em>
-          </span>
-          <span>
-            <small>L</small>
-            <em>{lightnessReadout.toFixed(2)}</em>
-          </span>
+            data-copied={isActiveHexCopied ? "true" : "false"}
+            data-hex={activeRoleHex}
+            aria-label={t("composer.copyHex", { role: activeRoleLabel, hex: activeRoleHex })}
+            title={
+              isActiveHexCopied
+                ? t("composer.hexCopied", { hex: activeRoleHex })
+                : t("composer.copyHex", { role: activeRoleLabel, hex: activeRoleHex })
+            }
+            onClick={() => void handleCopyActiveHex()}
+          >
+            <span className={composerClass("composer-meta-copy-icon")} aria-hidden="true">
+              {isActiveHexCopied ? (
+                <svg width="11" height="11" viewBox="0 0 12 12">
+                  <path
+                    d="M2.2 6.3 4.8 8.9 9.8 3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : (
+                <svg width="11" height="11" viewBox="0 0 12 12">
+                  <rect
+                    x="4"
+                    y="4"
+                    width="6"
+                    height="6"
+                    rx="1.2"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                  />
+                  <path
+                    d="M8 4V2.8A1.2 1.2 0 0 0 6.8 1.6H2.8A1.2 1.2 0 0 0 1.6 2.8v4A1.2 1.2 0 0 0 2.8 8H4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                  />
+                </svg>
+              )}
+            </span>
+          </Button>
         </div>
+        {originalHex ? (
+          <small className={composerClass("composer-original")}>
+            {t("studio.original")} {originalHex.toUpperCase()}
+          </small>
+        ) : (
+          <div className={composerClass("composer-meta-oklch")} aria-hidden="true">
+            <span>
+              <small>H</small>
+              <em>{hueLabel}°</em>
+            </span>
+            <span>
+              <small>C</small>
+              <em>{chromaReadout.toFixed(2)}</em>
+            </span>
+            <span>
+              <small>L</small>
+              <em>{lightnessReadout.toFixed(2)}</em>
+            </span>
+          </div>
+        )}
         <span
           className={composerClass("composer-meta-wcag")}
           data-wcag={wcagLevel.toLowerCase()}
@@ -1053,6 +1155,7 @@ export function ColorComposer({
             variant="ghost"
             size="sm"
             className={composerClass("composer-seed-surprise")}
+            disabled={allLocked}
             onClick={surprise}
             aria-label={t("composer.generateCandidates")}
             title={`${t("composer.shuffle")} (Space)`}
@@ -1081,6 +1184,7 @@ export function ColorComposer({
                 index === displayDeckIndex && "composer-seed-active",
               )}
               onClick={() => applyDeckItem(item)}
+              disabled={allLocked}
               title={t("composer.optionTitle", { index: index + 1 })}
               aria-label={t("composer.applyOption", { index: index + 1 })}
             >
@@ -1102,52 +1206,74 @@ export function ColorComposer({
         ) : null}
       </div>
 
-      <div className={composerClass("composer-tune")}>
+      <div className={composerClass("composer-tune")} onBlur={() => setEditingRange(null)}>
         <SliderField
           label={t("composer.lightness")}
           displayValue={lightnessValue.toFixed(2)}
           className={composerClass("composer-tune-row")}
           aria-label={t("composer.lightness")}
-          min={0.46}
-          max={0.86}
+          title={
+            activeRoleLocked ? t("composer.wheelLocked", { role: activeRoleLabel }) : undefined
+          }
+          min={0}
+          max={1}
           step={0.01}
           value={lightnessValue}
-          onPointerDown={() => {
-            rangeChangedRef.current = false;
-            setLivePreviewActive(true);
-          }}
-          onValueChange={(v) => previewLightness(String(v))}
+          onPointerDown={() => startSliderDrag("lightness")}
+          disabled={activeRoleLocked}
+          onValueChange={(value) =>
+            stepActiveRole({
+              kind: "lightness",
+              value,
+              anchor:
+                lightnessAnchor.current?.role === activeRoleKey
+                  ? lightnessAnchor.current.oklch
+                  : undefined,
+            })
+          }
           onCommit={commitRangePreview}
         />
         <SliderField
           label={t("composer.chroma")}
-          displayValue={chromaValue.toFixed(2)}
+          displayValue={`${chromaValue.toFixed(3)} / ${chromaMaxValue.toFixed(3)}`}
           className={composerClass("composer-tune-row")}
           aria-label={t("composer.chroma")}
-          min={0.06}
-          max={0.24}
-          step={0.005}
+          title={
+            activeRoleLocked ? t("composer.wheelLocked", { role: activeRoleLabel }) : undefined
+          }
+          min={0}
+          max={chromaMaxValue}
+          step={0.001}
           value={chromaValue}
-          onPointerDown={() => {
-            rangeChangedRef.current = false;
-            setLivePreviewActive(true);
-          }}
-          onValueChange={(v) => previewChroma(String(v))}
+          onPointerDown={() => startSliderDrag("chroma")}
+          disabled={activeRoleLocked || chromaMaxValue === 0}
+          onValueChange={(value) => stepActiveRole({ kind: "chroma", value })}
           onCommit={commitRangePreview}
         />
       </div>
 
       <div className={composerClass("composer-roles-group")}>
-        <div className={composerClass("composer-roles-head")} aria-hidden="true">
+        <div className={composerClass("composer-roles-head")}>
           <span>{t("composer.rolesHeading")}</span>
-          <em>{colorChips.length}</em>
+          {onSelectRole && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={composerClass("composer-all-roles")}
+              aria-pressed={allRoles}
+              disabled={allLocked}
+              onClick={() => onSelectRole(null)}
+            >
+              {t("composer.allRoles")}
+            </Button>
+          )}
         </div>
         <div className={composerClass("composer-tokens")}>
           {colorChips.map((chip) => {
             const hex = chip.color.toString().toUpperCase();
             const role = chip.key;
             const locked = Boolean(lockedColors[role]);
-            const isActiveRole = role === activeRoleKey;
+            const isActiveRole = role === selectedRole;
             const chipContext = {
               selectable: Boolean(onSelectRole),
               isActive: isActiveRole,
@@ -1164,12 +1290,12 @@ export function ColorComposer({
                 data-locked={locked || undefined}
                 title={t("composer.chipTitle", { label: chip.label, hex, action })}
                 aria-label={t("composer.chipAria", { label: chip.label, hex, action })}
-                onClick={(event) => activateChip(role, hex, isForceToggleLock(event))}
+                onClick={(event) => activateChip(role, isForceToggleLock(event))}
                 onKeyDown={(event) => {
                   if (!isChipActivationKey(event.key)) return;
                   event.preventDefault();
                   if (event.repeat) return;
-                  activateChip(role, hex, isForceToggleLock(event));
+                  activateChip(role, isForceToggleLock(event));
                 }}
               >
                 <i style={{ background: chip.color }} />
@@ -1181,9 +1307,7 @@ export function ColorComposer({
             );
           })}
         </div>
-        {rolesCaption ? (
-          <span className={composerClass("composer-roles-caption")}>{rolesCaption}</span>
-        ) : null}
+        <span className={composerClass("composer-roles-caption")}>{rolesCaption}</span>
       </div>
 
       {customActionsSlot ? (
