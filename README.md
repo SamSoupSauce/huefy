@@ -24,6 +24,10 @@ This writes nine files to `dist-theme/`. Replace `--default` with a Huefy recipe
 
 Select **Neovim .lua** in Studio or use `--format neovim` (alias `nvim`). Save the file under `colors/` in your Neovim config directory and run `:colorscheme <filename-without-extension>`.
 
+For a separate installer, select **Neovim installer .lua** or use `--format nvimInstaller`. Run `nvim -l <name>-install.lua`. It refuses to overwrite an existing theme and deletes the downloaded installer after a successful copy. The installer is excluded from `--format all`.
+
+Alternatively, run `npm run install:nvim -- ./theme.json` to install from a local recipe. Add `--overwrite` to replace an existing file.
+
 ## License
 
 MIT

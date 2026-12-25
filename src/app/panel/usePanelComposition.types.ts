@@ -77,6 +77,7 @@ type PanelExportActions = {
   onExportCmux?: () => void;
   onExportJetBrains?: () => void;
   onExportNvim?: () => void;
+  onExportNvimInstaller?: () => void;
 };
 
 export type UsePanelCompositionParams = PanelSharedContext &

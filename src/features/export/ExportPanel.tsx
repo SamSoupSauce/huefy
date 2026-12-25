@@ -43,6 +43,7 @@ export function ExportPanel({
   onExportCmux,
   onExportJetBrains,
   onExportNvim,
+  onExportNvimInstaller,
 }: ExportPanelProps) {
   const [selectedFormat, setSelectedFormat] = useState<ExportFormat>(() =>
     includeMultiTarget ? loadExportFormatPreference() : loadProductExportFormatPreference(),
@@ -90,6 +91,7 @@ export function ExportPanel({
       onExportCmux,
       onExportJetBrains,
       onExportNvim,
+      onExportNvimInstaller,
     });
   };
 

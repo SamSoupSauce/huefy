@@ -71,3 +71,22 @@ export const buildNvimTheme = (theme: Theme) => {
   slots.forEach((key, index) => lines.push(`vim.g.terminal_color_${index} = ${hex(palette[key])}`));
   return lines.join("\n") + "\n";
 };
+
+export const buildNvimInstaller = (
+  theme: Theme,
+) => `if vim.v.argv[2] == "-l" and arg and arg[0] == debug.getinfo(1, "S").source:sub(2) then
+  local uv = vim.uv or vim.loop
+  local name = "${toFileBaseName(theme.name)}"
+  local dir = vim.fn.stdpath("config") .. "/colors"
+  local dst = dir .. "/" .. name .. ".lua"
+
+  vim.fn.mkdir(dir, "p")
+  assert(uv.fs_copyfile(arg[0], dst, { excl = true }))
+
+  print("Installed :colorscheme " .. name)
+
+  local ok, err = uv.fs_unlink(arg[0])
+  if not ok then print("Download retained: " .. err) end
+  return
+end
+${buildNvimTheme(theme)}`;

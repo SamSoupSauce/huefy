@@ -31,6 +31,7 @@ export type ThemeExports = {
   exportCmux?: () => void;
   exportJetBrains?: () => void;
   exportNvim?: () => void;
+  exportNvimInstaller?: () => void;
   exportTarget?: (targetId: ExportTargetId) => void;
 };
 
@@ -43,6 +44,7 @@ const TARGET_TOAST_KEYS: Readonly<Record<ExportTargetId, MessageKey>> = Object.f
   cmux: "export.actionHelper.cmux",
   jetbrains: "export.actionHelper.jetbrains",
   nvim: "export.actionHelper.nvim",
+  nvimInstaller: "export.actionHelper.nvimInstaller",
 });
 
 export { downloadContent };
@@ -101,6 +103,7 @@ export const useThemeExports = ({
       exportCmux: () => exportTarget("cmux"),
       exportJetBrains: () => exportTarget("jetbrains"),
       exportNvim: () => exportTarget("nvim"),
+      exportNvimInstaller: () => exportTarget("nvimInstaller"),
       exportTarget,
     }),
     [copyConfig, exportThemeJson, exportTerminalBundle, exportTarget],

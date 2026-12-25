@@ -149,6 +149,7 @@ describe("multi-target exporters (Ghostty, cmux, JetBrains .icls)", () => {
     expect(allTargets.map((t) => t.id)).toEqual([
       "jetbrains",
       "nvim",
+      "nvimInstaller",
       "iterm2",
       "windowsterminal",
       "alacritty",
@@ -156,10 +157,14 @@ describe("multi-target exporters (Ghostty, cmux, JetBrains .icls)", () => {
       "ghostty",
       "cmux",
     ]);
-    expect(editorTargets.map((t) => t.id)).toEqual(["jetbrains", "nvim"]);
+    expect(editorTargets.map((t) => t.id)).toEqual(["jetbrains", "nvim", "nvimInstaller"]);
     expect(terminalTargets.map((t) => t.id)).toEqual([...TERMINAL_TARGET_IDS]);
 
     const lua = exportThemeTarget(defaultTheme, "nvim");
+    const installer = exportThemeTarget(defaultTheme, "nvimInstaller");
+    expect(installer.filename).toBe("huefy-install.lua");
+    expect(installer.content).toContain("uv.fs_unlink");
+    expect(installer.content.endsWith(lua.content)).toBe(true);
     expect(lua.filename).toBe("huefy.lua");
     expect(lua.content).not.toContain("vim.loop");
     expect(lua.content).not.toContain("fs_unlink");
@@ -287,6 +292,7 @@ describe("multi-target exporters (Ghostty, cmux, JetBrains .icls)", () => {
     expect(MULTI_TARGET_EXPORT_FORMATS).toEqual([
       "jetbrains",
       "nvim",
+      "nvimInstaller",
       "iterm2",
       "windowsterminal",
       "alacritty",

@@ -64,6 +64,7 @@ export const createBuilderPanelPropsBase = (
       onExportCmux: inputs.onExportCmux,
       onExportJetBrains: inputs.onExportJetBrains,
       onExportNvim: inputs.onExportNvim,
+      onExportNvimInstaller: inputs.onExportNvimInstaller,
     }),
     tokenLabel: inputs.tokenLabel,
     t: inputs.t,

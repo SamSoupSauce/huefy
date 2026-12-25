@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,6 +44,7 @@ const FORMATS = new Set<TerminalFormat>([
 const formatHelp = Array.from(FORMATS).join("|");
 
 const usage = `Usage:
+  huefy install-nvim <theme-or-recipe.json|--default> [--overwrite]
   huefy install <theme-id|@handle[/theme-name]> [--format ${formatHelp}] [--out <dir>] [--overwrite]
   huefy export <theme-or-recipe.json|--default> [--format ${formatHelp}] [--out <dir>] [--overwrite]
   huefy --version | -v
@@ -124,7 +126,10 @@ export const parseExportArgs = (argv: string[]): { source: string; options: Expo
 export const buildFormatFiles = (theme: Theme, format: TerminalFormat) => {
   if (format === "bundle") return buildTerminalBundleFiles(theme);
   const target = format === "windows" ? "windowsterminal" : format === "neovim" ? "nvim" : format;
-  const targets = target === "all" ? ["vscode" as const, ...targetIds] : [target];
+  const targets =
+    target === "all"
+      ? ["vscode" as const, ...targetIds.filter((id) => id !== "nvimInstaller")]
+      : [target];
   return targets.map((id) => {
     if (id === "vscode") {
       const { filename, content, type } = buildVsCodeTargetFile(theme);
@@ -166,6 +171,31 @@ export const runCli = async (argv: string[]) => {
   }
   if (argv[0] === "--version" || argv[0] === "-v") {
     process.stdout.write(`${CLI_VERSION}\n`);
+    return;
+  }
+  if (argv[0] === "install-nvim") {
+    const { source, options } = parseExportArgs(["export", ...argv.slice(1)]);
+    if (options.outDir || argv.includes("--format")) throw new Error(usage);
+    const files = buildFormatFiles(await loadLocalTheme(source), "nvim");
+    const config = execFileSync(
+      "nvim",
+      [
+        "--headless",
+        "-u",
+        "NONE",
+        "-i",
+        "NONE",
+        "-n",
+        "-c",
+        'lua io.write(vim.fn.stdpath("config"))',
+        "-c",
+        "qa!",
+      ],
+      { encoding: "utf8" },
+    );
+    if (!path.isAbsolute(config)) throw new Error("Invalid Neovim config directory");
+    await emitFiles(files, path.join(config, "colors"), { overwrite: options.overwrite });
+    console.log("Activate with :colorscheme " + path.basename(files[0]!.filename, ".lua"));
     return;
   }
   if (argv[0] === "export") {

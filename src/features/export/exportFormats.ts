@@ -5,6 +5,7 @@ export type ExportFormat =
   | "settings"
   | "jetbrains"
   | "nvim"
+  | "nvimInstaller"
   | "iterm2"
   | "windowsterminal"
   | "alacritty"
@@ -30,6 +31,7 @@ export type ExportHandlers = {
   onExportCmux?: () => void;
   onExportJetBrains?: () => void;
   onExportNvim?: () => void;
+  onExportNvimInstaller?: () => void;
 };
 
 export const EXPORT_FORMAT_STORAGE_KEY = "huefy:export-format:v1";
@@ -39,6 +41,7 @@ export const FORMAT_KEYS = Object.freeze<Record<ExportFormat, MessageKey>>({
   settings: "export.format.settings",
   jetbrains: "export.format.jetbrains",
   nvim: "export.format.nvim",
+  nvimInstaller: "export.format.nvimInstaller",
   iterm2: "export.format.iterm2",
   windowsterminal: "export.format.windowsterminal",
   alacritty: "export.format.alacritty",
@@ -58,6 +61,7 @@ export const FORMAT_CATEGORY = Object.freeze<Record<ExportFormat, ExportCategory
   settings: "editor",
   jetbrains: "editor",
   nvim: "editor",
+  nvimInstaller: "editor",
   iterm2: "terminal",
   windowsterminal: "terminal",
   alacritty: "terminal",
@@ -72,6 +76,7 @@ export const FORMAT_HELPER_KEYS = Object.freeze<Record<ExportFormat, MessageKey>
   settings: "export.helper.settings",
   jetbrains: "export.helper.jetbrains",
   nvim: "export.helper.nvim",
+  nvimInstaller: "export.helper.nvimInstaller",
   iterm2: "export.helper.iterm2",
   windowsterminal: "export.helper.windowsterminal",
   alacritty: "export.helper.alacritty",
@@ -86,6 +91,7 @@ export const FORMAT_PRIMARY_LABEL_KEYS = Object.freeze<Record<ExportFormat, Mess
   settings: "export.primary.settings",
   jetbrains: "export.primary.jetbrains",
   nvim: "export.primary.nvim",
+  nvimInstaller: "export.primary.nvimInstaller",
   iterm2: "export.primary.iterm2",
   windowsterminal: "export.primary.windowsterminal",
   alacritty: "export.primary.alacritty",
@@ -100,6 +106,7 @@ export const FORMAT_ACTION_HELPER_KEYS = Object.freeze<Record<ExportFormat, Mess
   settings: "export.actionHelper.settings",
   jetbrains: "export.actionHelper.jetbrains",
   nvim: "export.actionHelper.nvim",
+  nvimInstaller: "export.actionHelper.nvimInstaller",
   iterm2: "export.actionHelper.iterm2",
   windowsterminal: "export.actionHelper.windowsterminal",
   alacritty: "export.actionHelper.alacritty",
@@ -114,6 +121,7 @@ export const FORMAT_PRIMARY_ACTION = Object.freeze<Record<ExportFormat, ExportPr
   settings: "copy",
   jetbrains: "download",
   nvim: "download",
+  nvimInstaller: "download",
   iterm2: "download",
   windowsterminal: "download",
   alacritty: "download",
@@ -128,6 +136,7 @@ export const EXPORT_FORMATS = Object.freeze<ExportFormat[]>([
   "settings",
   "jetbrains",
   "nvim",
+  "nvimInstaller",
   "iterm2",
   "windowsterminal",
   "alacritty",
@@ -145,6 +154,7 @@ export const PRODUCT_EXPORT_FORMATS = Object.freeze<ProductExportFormat[]>([
 export const MULTI_TARGET_EXPORT_FORMATS = Object.freeze<ExportFormat[]>([
   "jetbrains",
   "nvim",
+  "nvimInstaller",
   "iterm2",
   "windowsterminal",
   "alacritty",
@@ -216,6 +226,9 @@ export const triggerExportByFormat = (format: ExportFormat, handlers: ExportHand
       return;
     case "nvim":
       handlers.onExportNvim?.();
+      return;
+    case "nvimInstaller":
+      handlers.onExportNvimInstaller?.();
       return;
     case "iterm2":
       handlers.onExportIterm2();

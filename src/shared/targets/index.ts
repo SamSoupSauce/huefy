@@ -1,4 +1,4 @@
-import { buildNvimTheme } from "@/shared/targets/nvim";
+import { buildNvimInstaller, buildNvimTheme } from "@/shared/targets/nvim";
 import { buildVsCodeThemeJson } from "@/shared/infra/vscodePayload";
 import { toFileBaseName } from "@/shared/infra/fileName";
 import { buildAlacrittyToml } from "@/shared/infra/terminal/alacritty";
@@ -60,6 +60,15 @@ const targets = [
     mimeType: "text/plain;charset=utf-8",
     filename: withSuffix(".lua"),
     render: buildNvimTheme,
+  },
+  {
+    id: "nvimInstaller",
+    label: "Neovim installer .lua",
+    category: "editor",
+    extension: ".lua",
+    mimeType: "text/plain;charset=utf-8",
+    filename: withSuffix("-install.lua"),
+    render: buildNvimInstaller,
   },
   {
     id: "iterm2",
